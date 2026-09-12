@@ -1,0 +1,344 @@
+// Construction Intelligence — Digital Twin PoC
+// Data architecture (brief Section 12): Project -> Towers -> Floors -> Elements
+// -> Activities -> Materials -> Suppliers -> Costs -> Documents -> Incidents,
+// all genuinely related — nothing here is a disconnected random table.
+//
+// Time model: the fictional project runs over a 6-month window. Activity
+// schedule fields are stored as integer day-offsets from Project.startDate
+// (not DateTime) so the What-If simulation engine can do exact day-level
+// arithmetic (e.g. "+15 days") without a calendar library. Month buckets
+// (1-6) used by snapshots are just dayOffset/30 rounded up — see
+// src/lib/twin/time.ts.
+//
+// SQLite has no enum support, so status/category/type fields are String —
+// the allowed values are documented per field and mirrored as TS union
+// types in src/lib/twin/types.ts. Every other field type here is
+// Postgres-compatible; switching providers later is a one-line change.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id                 String    @id @default(cuid())
+  name               String
+  code               String
+  description        String
+  city               String
+  startDate          DateTime
+  plannedEndDate     DateTime
+  budgetPlannedCents BigInt
+  currency           String    @default("USD")
+  currentMonth       Int       @default(6) // "today" in the fictional timeline; data exists for months 1..currentMonth
+  status             String    @default("ACTIVE") // ACTIVE | ARCHIVED — soft delete, history is preserved
+  archivedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  towers     Tower[]
+  activities Activity[]
+  materials  Material[]
+  suppliers  Supplier[]
+  costLines  CostLine[]
+  documents  Document[]
+  incidents  Incident[]
+  auditLogs  AuditLog[]
+
+  @@index([status])
+}
+
+// Project-level history: creation, budget/schedule revisions, archive and
+// restore. `action` is a free-form String (not an enum — SQLite has no enum
+// support, see the note above) so new event types can be added without a
+// migration; `detailJson` optionally carries a structured before/after
+// payload for changes like a budget revision.
+model AuditLog {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+  action     String   // PROJECT_CREATED | BUDGET_UPDATED | PROJECT_ARCHIVED | PROJECT_RESTORED | ...
+  actor      String   @default("system")
+  summary    String
+  detailJson String?
+  createdAt  DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model Tower {
+  id            String  @id @default(cuid())
+  projectId     String
+  project       Project @relation(fields: [projectId], references: [id])
+  name          String
+  floorsCount   Int
+  unitsPerFloor Int
+  sortOrder     Int
+
+  floors      Floor[]
+  activities  Activity[]
+  costLines   CostLine[]
+  incidents   Incident[]
+  documents   Document[]
+  mepSegments MepSegment[]
+
+  @@index([projectId])
+}
+
+model Floor {
+  id      String @id @default(cuid())
+  towerId String
+  tower   Tower  @relation(fields: [towerId], references: [id])
+  level   Int
+  name    String
+
+  elements    Element[]
+  activities  Activity[]
+  incidents   Incident[]
+  mepSegments MepSegment[]
+
+  @@index([towerId])
+}
+
+// One MEP (electrical or hydrosanitary) network component — underground
+// main, vertical shaft/chase, a floor's conduit run, or an electrical panel.
+// Deliberately has NO snapshot table of its own: progress is computed on
+// read from its linked Activity via the same schedule engine
+// (src/lib/twin/schedule.ts) that already drives Unit progress — an
+// UNDERGROUND_MAIN has no activity link and is always "installed" from
+// Month 0 (utility mains typically predate the build), a VERTICAL_SHAFT
+// mirrors the tower's Structural Frame activity (the chase is formed with
+// each floor's slab), and FLOOR_CONDUIT/PANEL mirror MEP Rough-in,
+// floor-sliced exactly like Units so the network visibly rises floor by
+// floor alongside the structure.
+model MepSegment {
+  id          String    @id @default(cuid())
+  towerId     String
+  tower       Tower     @relation(fields: [towerId], references: [id])
+  floorId     String?
+  floor       Floor?    @relation(fields: [floorId], references: [id])
+  networkType String // ELECTRICAL | HYDROSANITARY
+  segmentType String // UNDERGROUND_MAIN | VERTICAL_SHAFT | FLOOR_CONDUIT | PANEL
+  code        String
+  name        String
+  activityId  String?
+  activity    Activity? @relation(fields: [activityId], references: [id])
+
+  @@unique([towerId, code])
+  @@index([towerId])
+  @@index([floorId])
+  @@index([activityId])
+}
+
+model Element {
+  id              String    @id @default(cuid())
+  floorId         String
+  floor           Floor     @relation(fields: [floorId], references: [id])
+  towerId         String
+  code            String
+  name            String
+  type            String // UNIT | COMMON_AREA | STRUCTURAL
+  areaM2          Float?
+  primaryMaterial String
+  plannedQuantity Float
+  quantityUnit    String
+  activityId      String?
+  activity        Activity? @relation(fields: [activityId], references: [id])
+
+  snapshots ElementSnapshot[]
+  documents Document[]
+  rooms     Room[]
+  finish    UnitFinishSelection?
+
+  @@unique([towerId, code])
+  @@index([floorId])
+  @@index([towerId])
+  @@index([activityId])
+}
+
+// A room inside a UNIT element — the "dollhouse" cutaway's clickable zones
+// (Living Room, Kitchen, Bedroom, Bathroom). Deliberately has no snapshot
+// table: like MepSegment, its per-task progress (hydraulic, tiling,
+// painting) is computed on read in src/lib/twin/rooms.ts by slicing the
+// tower's own Interior Finishes activity — the same "derive from the real
+// schedule, never a second source of truth" rule used everywhere else.
+model Room {
+  id        String  @id @default(cuid())
+  elementId String
+  element   Element @relation(fields: [elementId], references: [id])
+  type      String // LIVING_ROOM | KITCHEN | BEDROOM | BATHROOM
+  name      String
+  code      String
+
+  @@unique([elementId, code])
+  @@index([elementId])
+}
+
+// User-chosen finish preferences for one unit — cosmetic only. Explicitly
+// separate from cost/schedule data: changing a wall color here never
+// touches CostLine or ActivitySnapshot rows.
+model UnitFinishSelection {
+  id              String   @id @default(cuid())
+  elementId       String   @unique
+  element         Element  @relation(fields: [elementId], references: [id])
+  wallColor       String   @default("White")
+  floorType       String   @default("Porcelain Tile")
+  cabinetryFinish String   @default("Oak Wood")
+  updatedAt       DateTime @updatedAt
+}
+
+model ElementSnapshot {
+  id          String  @id @default(cuid())
+  elementId   String
+  element     Element @relation(fields: [elementId], references: [id])
+  month       Int
+  status      String // NOT_STARTED | IN_PROGRESS | COMPLETED | DELAYED
+  progressPct Float
+
+  @@unique([elementId, month])
+  @@index([elementId])
+}
+
+model Activity {
+  id                    String    @id @default(cuid())
+  projectId             String
+  project               Project   @relation(fields: [projectId], references: [id])
+  towerId               String
+  tower                 Tower     @relation(fields: [towerId], references: [id])
+  floorId               String?
+  floor                 Floor?    @relation(fields: [floorId], references: [id])
+  name                  String
+  category              String // SITE | STRUCTURE | MEP | FINISHES
+  plannedStartDay       Int // day offset from Project.startDate
+  plannedDurationDays   Int
+  independentDelayDays  Int       @default(0) // this activity's OWN schedule slip (e.g. a late delivery), before cascade from its predecessor — the real input the schedule engine (src/lib/twin/schedule.ts) needs to recompute the chain, including in What-If simulations
+  predecessorActivityId String?
+  predecessor           Activity? @relation("ActivityChain", fields: [predecessorActivityId], references: [id])
+  successors            Activity[] @relation("ActivityChain")
+
+  snapshots   ActivitySnapshot[]
+  elements    Element[]
+  documents   Document[]
+  mepSegments MepSegment[]
+
+  @@index([projectId])
+  @@index([towerId])
+  @@index([predecessorActivityId])
+}
+
+model ActivitySnapshot {
+  id                 String   @id @default(cuid())
+  activityId         String
+  activity           Activity @relation(fields: [activityId], references: [id])
+  month              Int
+  status             String // NOT_STARTED | IN_PROGRESS | COMPLETED | DELAYED
+  actualProgressPct  Float
+  plannedProgressPct Float
+  delayDays          Int      @default(0)
+
+  @@unique([activityId, month])
+  @@index([activityId])
+}
+
+model Supplier {
+  id               String  @id @default(cuid())
+  projectId        String
+  project          Project @relation(fields: [projectId], references: [id])
+  name             String
+  category         String
+  leadTimeDays     Int
+  reliabilityScore Int // 0-100, fictitious rating
+
+  materials Material[]
+
+  @@index([projectId])
+}
+
+model Material {
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id])
+  name       String
+  unit       String
+  category   String
+  supplierId String?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+
+  snapshots MaterialSnapshot[]
+
+  @@index([projectId])
+  @@index([supplierId])
+}
+
+model MaterialSnapshot {
+  id            String   @id @default(cuid())
+  materialId    String
+  material      Material @relation(fields: [materialId], references: [id])
+  month         Int
+  plannedQty    Float
+  actualQty     Float
+  stockQty      Float
+  unitCostCents Int
+  status        String // OK | LOW | CRITICAL
+
+  @@unique([materialId, month])
+  @@index([materialId])
+}
+
+model CostLine {
+  id           String  @id @default(cuid())
+  projectId    String
+  project      Project @relation(fields: [projectId], references: [id])
+  towerId      String?
+  tower        Tower?  @relation(fields: [towerId], references: [id])
+  category     String
+  month        Int
+  plannedCents Int
+  actualCents  Int
+
+  @@index([projectId])
+  @@index([towerId])
+}
+
+model Document {
+  id                String    @id @default(cuid())
+  projectId         String
+  project           Project   @relation(fields: [projectId], references: [id])
+  type              String // ACTA | ORDEN | FACTURA | INFORME | ESPECIFICACION
+  title             String
+  sourceFilename    String
+  rawText           String
+  extractedJson     String?
+  status            String    @default("UPLOADED") // UPLOADED | PROCESSING | STRUCTURED | VALIDATED
+  relatedTowerId    String?
+  relatedTower      Tower?    @relation(fields: [relatedTowerId], references: [id])
+  relatedActivityId String?
+  relatedActivity   Activity? @relation(fields: [relatedActivityId], references: [id])
+  relatedElementId  String?
+  relatedElement    Element?  @relation(fields: [relatedElementId], references: [id])
+  uploadedAt        DateTime  @default(now())
+
+  @@index([projectId])
+  @@index([relatedTowerId])
+}
+
+model Incident {
+  id          String  @id @default(cuid())
+  projectId   String
+  project     Project @relation(fields: [projectId], references: [id])
+  towerId     String?
+  tower       Tower?  @relation(fields: [towerId], references: [id])
+  floorId     String?
+  floor       Floor?  @relation(fields: [floorId], references: [id])
+  month       Int
+  severity    String // LOW | MEDIUM | HIGH | CRITICAL
+  title       String
+  description String
+  status      String  @default("OPEN") // OPEN | RESOLVED
+
+  @@index([projectId])
+  @@index([towerId])
+}
