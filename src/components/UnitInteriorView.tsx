@@ -9,7 +9,8 @@ import { WALL_COLOR_HEX, FLOOR_COLOR_HEX, CABINETRY_COLOR_HEX } from "@/lib/twin
 import { saveFinishSelectionAction } from "@/app/projects/[projectId]/twin/actions";
 import { useExplodedView } from "./useExplodedView";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
-import { CinematicToolsPanel } from "./CinematicToolsPanel";
+import { ControlSidebar, SidebarSection } from "./ControlSidebar";
+import { LIGHTING_MOODS, type LightingMood } from "./scene-presets";
 
 export function UnitInteriorView({
   unitId,
@@ -31,6 +32,7 @@ export function UnitInteriorView({
   const select = useTwinSelect();
   const [finish, setFinish] = useState<FinishSelection>(initialFinish);
   const [saving, setSaving] = useState(false);
+  const [lightingMood, setLightingMood] = useState<LightingMood>(LIGHTING_MOODS[0]);
 
   const { factorRef: explodeFactorRef, factor: explodeFactor, setFactor: setExplodeFactor } = useExplodedView(0);
   const [cinematic, setCinematic] = useState<{ playing: boolean; progress: number }>({ playing: false, progress: 0 });
@@ -84,6 +86,7 @@ export function UnitInteriorView({
         finish={finish}
         selectedRoomId={selectedRoomId}
         showroom={showroomActive}
+        lightingMood={lightingMood}
         explodeFactorRef={explodeFactorRef}
         cinematicPlaying={cinematic.playing}
         onCinematicProgress={handleCinematicProgress}
@@ -95,63 +98,116 @@ export function UnitInteriorView({
         onClick={() => select({ element: undefined, room: undefined, floor: undefined })}
         className="pointer-events-auto absolute left-4 top-4 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-md hover:bg-slate-50"
       >
-        ← Back to Overview
+        ← Vista Exterior / Volver
       </button>
 
       <div className="pointer-events-none absolute left-4 bottom-4 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-500 shadow-sm">
         {unitName} — Interior View · Drag to rotate · Scroll to zoom · Click a room
       </div>
 
-      <div className="absolute right-4 bottom-4 flex flex-col items-end gap-2">
-        <CinematicToolsPanel
-          className="w-64"
-          explodeFactor={explodeFactor}
-          onExplodeChange={(v) => setExplodeFactor(v)}
-          isPlaying={cinematic.playing}
-          progress={cinematic.progress}
-          recordingLabel={recordingLabel}
-          onStartRecording={handleStartRecording}
-          onCancelRecording={handleCancelRecording}
-        />
-        <button
-          onClick={onToggleShowroom}
-          className={`pointer-events-auto w-64 rounded-lg px-4 py-2 text-xs font-semibold shadow-md transition-colors ${
-            showroomActive ? "bg-emerald-600 text-white" : "bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          {showroomActive ? "Modo Showroom: ON" : "Modo Showroom: OFF"}
-        </button>
-      </div>
+      <ControlSidebar
+        comercial={
+          <>
+            <SidebarSection title="Personalización de Acabados en Vivo">
+              <div className="flex items-center justify-between">
+                {saving && <span className="text-[10px] text-amber-500">Guardando…</span>}
+              </div>
+              <SwatchGroup
+                label="Piso"
+                options={FLOOR_TYPES}
+                selected={finish.floorType}
+                colorMap={FLOOR_COLOR_HEX}
+                onSelect={(v) => updateFinish({ floorType: v })}
+              />
+              <SwatchGroup
+                label="Muros"
+                options={WALL_COLORS}
+                selected={finish.wallColor}
+                colorMap={WALL_COLOR_HEX}
+                onSelect={(v) => updateFinish({ wallColor: v })}
+              />
+              <SwatchGroup
+                label="Mesón / Gabinetes"
+                options={CABINETRY_FINISHES}
+                selected={finish.cabinetryFinish}
+                colorMap={CABINETRY_COLOR_HEX}
+                onSelect={(v) => updateFinish({ cabinetryFinish: v })}
+              />
+              <p className="mt-1 text-[10px] text-slate-400">Cosmético — nunca afecta costos ni cronograma.</p>
+            </SidebarSection>
 
-      <div className="pointer-events-auto absolute right-4 top-4 w-64 space-y-3 rounded-lg bg-white/95 p-4 text-xs shadow-md">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold uppercase tracking-wide text-slate-400">Finish Customization</span>
-          {saving && <span className="text-[10px] text-amber-500">Saving…</span>}
-        </div>
+            <SidebarSection title="Configuración de Iluminación">
+              <div className="flex gap-1.5">
+                {LIGHTING_MOODS.map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setLightingMood(m)}
+                    className={`flex-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                      lightingMood === m ? "bg-amber-500 text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </SidebarSection>
 
-        <SwatchGroup
-          label="Wall Color"
-          options={WALL_COLORS}
-          selected={finish.wallColor}
-          colorMap={WALL_COLOR_HEX}
-          onSelect={(v) => updateFinish({ wallColor: v })}
-        />
-        <SwatchGroup
-          label="Floor Type"
-          options={FLOOR_TYPES}
-          selected={finish.floorType}
-          colorMap={FLOOR_COLOR_HEX}
-          onSelect={(v) => updateFinish({ floorType: v })}
-        />
-        <SwatchGroup
-          label="Cabinetry Finish"
-          options={CABINETRY_FINISHES}
-          selected={finish.cabinetryFinish}
-          colorMap={CABINETRY_COLOR_HEX}
-          onSelect={(v) => updateFinish({ cabinetryFinish: v })}
-        />
-        <p className="text-[10px] text-slate-400">Cosmetic only — never affects cost or schedule data.</p>
-      </div>
+            <SidebarSection title="Ambientación Comercial">
+              <button
+                onClick={onToggleShowroom}
+                className={`w-full rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                  showroomActive ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {showroomActive ? "Modo Showroom: ON" : "Modo Showroom: OFF"}
+              </button>
+            </SidebarSection>
+
+            <SidebarSection title="Video Promocional">
+              {!cinematic.playing ? (
+                <button
+                  onClick={handleStartRecording}
+                  className="w-full rounded-md bg-indigo-600 px-2 py-1.5 text-left text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+                >
+                  Generar Video Promocional ({recordingLabel})
+                </button>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-full bg-indigo-600 transition-[width]" style={{ width: `${Math.round(cinematic.progress * 100)}%` }} />
+                  </div>
+                  <button
+                    onClick={handleCancelRecording}
+                    className="w-full rounded-md bg-red-600 px-2 py-1.5 text-left text-xs font-medium text-white transition-colors hover:bg-red-700"
+                  >
+                    Cancelar Grabación
+                  </button>
+                </div>
+              )}
+            </SidebarSection>
+          </>
+        }
+        ingenieria={
+          <>
+            <SidebarSection title="Despiece de Estructura">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={explodeFactor}
+                disabled={cinematic.playing}
+                onChange={(e) => setExplodeFactor(parseFloat(e.target.value))}
+                className="w-full accent-indigo-600 disabled:opacity-40"
+              />
+              <div className="text-[10px] text-slate-400">{Math.round(explodeFactor * 100)}% explosión</div>
+            </SidebarSection>
+            <p className="text-[10px] leading-tight text-slate-400">
+              Las capas MEP (eléctrica, hidrosanitaria, estructural) y el cronograma 4D se controlan desde la vista exterior general.
+            </p>
+          </>
+        }
+      />
     </>
   );
 }

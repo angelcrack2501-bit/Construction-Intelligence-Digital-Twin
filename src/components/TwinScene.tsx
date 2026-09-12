@@ -2,7 +2,8 @@
 
 import { memo, useRef, useState, type RefObject } from "react";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera, Text, Environment, Lightformer, ContactShadows } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera, ContactShadows, Text } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { TwinTowerModel, TwinFloorModel } from "@/lib/twin/queries";
 import type { MepSegmentView } from "@/lib/twin/mep";
 import type { RoomView } from "@/lib/twin/rooms";
@@ -14,13 +15,28 @@ import { PeopleCluster, TreeCluster, CarCluster, StreetFurnitureCluster, stableH
 import { useExplodedView, useExplodeOffset } from "./useExplodedView";
 import { CinematicCameraRig, type CameraWaypoint } from "./useCinematicPath";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
-import { CinematicToolsPanel } from "./CinematicToolsPanel";
+import { ControlSidebar, SidebarSection } from "./ControlSidebar";
+import { SceneEnvironment } from "./SceneEnvironment";
+import { LIGHTING_MOODS, LIGHTING_RIGS, TYPOLOGIES, type LightingMood, type TypologyId } from "./scene-presets";
 
 const FLOOR_HEIGHT = 0.5;
 const CELL_SIZE = 0.7;
 const CELL_GAP = 0.15;
 const FOUNDATION_HEIGHT = 0.35;
 const TOWER_SPACING = 4.2;
+
+/**
+ * Stable array reference (module scope, never recreated) for the default
+ * camera's initial position. drei's <PerspectiveCamera> re-applies its
+ * `position` prop to the camera whenever that prop's reference changes —
+ * an inline `[8, 10, 13]` literal is a NEW array every render, so every
+ * state update in TwinScene (e.g. the cinematic recorder's own progress
+ * updates) was silently resetting the camera back to this spot the instant
+ * a scripted flight finished and stopped correcting it every frame. A
+ * stable reference makes the effect fire once, on mount, as intended.
+ */
+const INITIAL_CAMERA_POSITION: [number, number, number] = [8, 10, 13];
+const FREE_ORBIT_TARGET: [number, number, number] = [0, 2.5, 0];
 
 // Construction-stage material palette — deliberately distinct from the
 // generic status colors used elsewhere in the app (badges, findings), since
@@ -605,20 +621,59 @@ function FenceRun({ position, length, alongX }: { position: [number, number, num
   );
 }
 
+/** A real, procedural amenity area — deck, pool, coping, and a couple of loungers — the destination for the "Zonas Comunes / Piscina" cinematic view. Purely decorative site dressing, same category as the trees/benches above. */
+function PoolArea({ centerX, z }: { centerX: number; z: number }) {
+  return (
+    <group position={[centerX, 0, z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.51, 0]}>
+        <planeGeometry args={[6.4, 4.4]} />
+        <meshStandardMaterial color="#e7e1d3" roughness={0.9} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.485, 0]}>
+        <planeGeometry args={[4.4, 2.6]} />
+        <meshPhysicalMaterial color="#2596be" roughness={0.06} metalness={0.05} transparent opacity={0.88} transmission={0.25} />
+      </mesh>
+      <mesh position={[0, -0.47, 1.35]}>
+        <boxGeometry args={[4.6, 0.05, 0.15]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, -0.47, -1.35]}>
+        <boxGeometry args={[4.6, 0.05, 0.15]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.6} />
+      </mesh>
+      {[-1.6, -0.9].map((x) => (
+        <group key={x} position={[x, -0.47, 1.8]}>
+          <mesh position={[0, 0.05, 0]} rotation={[0.35, 0, 0]}>
+            <boxGeometry args={[0.5, 0.04, 1.2]} />
+            <meshStandardMaterial color="#38bdf8" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.02, -0.55]}>
+            <boxGeometry args={[0.5, 0.08, 0.1]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.3} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 /**
  * Once every tower is actually complete (verified against the schedule
  * engine — see PROJECT_COMPLETION_MONTH), the bare construction ground plane
  * is dressed up as a delivered residential community: a perimeter fence
  * with a gated vehicle entrance, a central access road connecting the
- * towers, a walkway to each entrance, and green space around each building.
+ * towers, a walkway to each entrance, green space around each building, and
+ * a shared pool/common area.
  */
 function SiteLandscaping({ towerXs }: { towerXs: number[] }) {
   const spanWidth = Math.max(...towerXs) - Math.min(...towerXs) + 3.4;
   const minX = Math.min(...towerXs) - 2.4;
   const maxX = Math.max(...towerXs) + 2.4;
   const minZ = -3.6;
-  const maxZ = 3.6;
+  const poolZ = 6.5;
+  const maxZ = poolZ + 3;
   const gateHalfWidth = 1.1;
+  const centerX = (minX + maxX) / 2;
 
   return (
     <group>
@@ -643,6 +698,8 @@ function SiteLandscaping({ towerXs }: { towerXs: number[] }) {
         </group>
       ))}
 
+      <PoolArea centerX={centerX} z={poolZ} />
+
       {/* Perimeter fence with a gated vehicle entrance aligned with the access road */}
       <FenceRun position={[(minX + maxX) / 2, 0, maxZ]} length={maxX - minX} alongX />
       <FenceRun position={[minX, 0, (minZ + maxZ) / 2]} length={maxZ - minZ} alongX={false} />
@@ -650,36 +707,6 @@ function SiteLandscaping({ towerXs }: { towerXs: number[] }) {
       <FenceRun position={[(minX + -gateHalfWidth) / 2, 0, minZ]} length={-gateHalfWidth - minX} alongX />
       <FenceRun position={[(gateHalfWidth + maxX) / 2, 0, minZ]} length={maxX - gateHalfWidth} alongX />
     </group>
-  );
-}
-
-function LayerControls({ layers, setLayers }: { layers: LayerState; setLayers: (l: LayerState) => void }) {
-  const toggle = (key: keyof LayerState) => setLayers({ ...layers, [key]: !layers[key] });
-  const showroomSuppressed = layers.showroom && (layers.electrical || layers.hydro || layers.xray);
-  return (
-    <div className="pointer-events-auto absolute right-4 top-4 space-y-2 rounded-lg bg-white/95 p-3 text-xs shadow-sm">
-      <div className="font-semibold uppercase tracking-wide text-slate-400">Layers</div>
-      <LayerCheckbox label="Structure / Architecture" checked={layers.structure} onChange={() => toggle("structure")} dotColor="#a8a29e" />
-      <LayerCheckbox label="Electrical Network" checked={layers.electrical} onChange={() => toggle("electrical")} dotColor={ELECTRICAL_COLOR} />
-      <LayerCheckbox label="Hydrosanitary Network" checked={layers.hydro} onChange={() => toggle("hydro")} dotColor={HYDRO_COLOR} />
-      <button
-        onClick={() => setLayers({ ...layers, xray: !layers.xray })}
-        className={`mt-1 w-full rounded-md px-2 py-1.5 text-left font-medium transition-colors ${
-          layers.xray ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-        }`}
-      >
-        {layers.xray ? "X-Ray Mode: ON" : "X-Ray Mode: OFF"}
-      </button>
-      <button
-        onClick={() => toggle("showroom")}
-        className={`w-full rounded-md px-2 py-1.5 text-left font-medium transition-colors ${
-          layers.showroom ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-        }`}
-      >
-        {layers.showroom ? "Modo Showroom: ON" : "Modo Showroom: OFF"}
-      </button>
-      {showroomSuppressed && <p className="text-[10px] leading-tight text-slate-400">Oculto mientras una capa técnica (MEP o X-Ray) esté activa.</p>}
-    </div>
   );
 }
 
@@ -693,11 +720,246 @@ function LayerCheckbox({ label, checked, onChange, dotColor }: { label: string; 
   );
 }
 
+/** Ingeniería / MEP tab content — technical layers, X-Ray, the month/4D scrubber, and the exploded-view slider. */
+function EngineeringTab({
+  layers,
+  setLayers,
+  month,
+  onMonthChange,
+  explodeFactor,
+  onExplodeChange,
+  explodeDisabled,
+}: {
+  layers: LayerState;
+  setLayers: (l: LayerState) => void;
+  month: number;
+  onMonthChange: (m: number) => void;
+  explodeFactor: number;
+  onExplodeChange: (v: number) => void;
+  explodeDisabled: boolean;
+}) {
+  const toggle = (key: keyof LayerState) => setLayers({ ...layers, [key]: !layers[key] });
+  const showroomSuppressed = layers.showroom && (layers.electrical || layers.hydro || layers.xray);
+  return (
+    <>
+      <SidebarSection title="Capas Técnicas">
+        <div className="space-y-2 text-xs">
+          <LayerCheckbox label="Structure / Architecture" checked={layers.structure} onChange={() => toggle("structure")} dotColor="#a8a29e" />
+          <LayerCheckbox label="Electrical Network" checked={layers.electrical} onChange={() => toggle("electrical")} dotColor={ELECTRICAL_COLOR} />
+          <LayerCheckbox label="Hydrosanitary Network" checked={layers.hydro} onChange={() => toggle("hydro")} dotColor={HYDRO_COLOR} />
+        </div>
+        <button
+          onClick={() => setLayers({ ...layers, xray: !layers.xray })}
+          className={`mt-2 w-full rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+            layers.xray ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          {layers.xray ? "X-Ray Mode: ON" : "X-Ray Mode: OFF"}
+        </button>
+      </SidebarSection>
+
+      <SidebarSection title="Cronograma 4D">
+        <div className="flex items-center justify-between text-xs">
+          <button
+            onClick={() => onMonthChange(Math.max(0, month - 1))}
+            disabled={month <= 0}
+            className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-200 disabled:opacity-40"
+          >
+            ‹ Mes
+          </button>
+          <span className="font-semibold text-slate-700">Mes {month}</span>
+          <button
+            onClick={() => onMonthChange(month + 1)}
+            className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-200"
+          >
+            Mes ›
+          </button>
+        </div>
+        <p className="mt-1 text-[10px] text-slate-400">La barra superior también controla el mes — este es un atajo.</p>
+      </SidebarSection>
+
+      <SidebarSection title="Despiece de Estructura">
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={explodeFactor}
+          disabled={explodeDisabled}
+          onChange={(e) => onExplodeChange(parseFloat(e.target.value))}
+          className="w-full accent-indigo-600 disabled:opacity-40"
+        />
+        <div className="text-[10px] text-slate-400">{Math.round(explodeFactor * 100)}% explosión</div>
+      </SidebarSection>
+
+      {showroomSuppressed && (
+        <p className="text-[10px] leading-tight text-slate-400">Modo Showroom oculto mientras una capa técnica (MEP o X-Ray) esté activa.</p>
+      )}
+    </>
+  );
+}
+
+/** Comercial / Ventas tab content — typology navigation, ambience, cinematic views, and the promo video exporter. */
+function CommercialTab({
+  onSelectTypology,
+  lightingMood,
+  onLightingChange,
+  showroomActive,
+  onToggleShowroom,
+  onSelectView,
+  viewDisabled,
+  isPlaying,
+  progress,
+  recordingLabel,
+  onStartRecording,
+  onCancelRecording,
+}: {
+  onSelectTypology: (id: TypologyId) => void;
+  lightingMood: LightingMood;
+  onLightingChange: (m: LightingMood) => void;
+  showroomActive: boolean;
+  onToggleShowroom: () => void;
+  onSelectView: (v: "facade" | "pool") => void;
+  viewDisabled: boolean;
+  isPlaying: boolean;
+  progress: number;
+  recordingLabel: string;
+  onStartRecording: () => void;
+  onCancelRecording: () => void;
+}) {
+  return (
+    <>
+      <SidebarSection title="Selección de Tipología">
+        <div className="space-y-1.5">
+          {TYPOLOGIES.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => onSelectTypology(t.id)}
+              disabled={viewDisabled}
+              className="w-full rounded-md bg-slate-100 px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 disabled:opacity-40"
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[10px] leading-tight text-slate-400">
+          Vista ilustrativa — hoy todas las unidades comparten la misma distribución real en la base de datos.
+        </p>
+      </SidebarSection>
+
+      <SidebarSection title="Configuración de Iluminación">
+        <div className="flex gap-1.5">
+          {LIGHTING_MOODS.map((m) => (
+            <button
+              key={m}
+              onClick={() => onLightingChange(m)}
+              className={`flex-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                lightingMood === m ? "bg-amber-500 text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </SidebarSection>
+
+      <SidebarSection title="Ambientación Comercial">
+        <button
+          onClick={onToggleShowroom}
+          className={`w-full rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+            showroomActive ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          {showroomActive ? "Modo Showroom: ON" : "Modo Showroom: OFF"}
+        </button>
+      </SidebarSection>
+
+      <SidebarSection title="Vistas Cinematográficas">
+        <div className="space-y-1.5">
+          <button
+            onClick={() => onSelectView("facade")}
+            disabled={viewDisabled}
+            className="w-full rounded-md bg-slate-100 px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 disabled:opacity-40"
+          >
+            Vista Fachada / Exterior
+          </button>
+          <button
+            onClick={() => onSelectView("pool")}
+            disabled={viewDisabled}
+            className="w-full rounded-md bg-slate-100 px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 disabled:opacity-40"
+          >
+            Zonas Comunes / Piscina
+          </button>
+          <button
+            onClick={() => onSelectTypology("B")}
+            disabled={viewDisabled}
+            className="w-full rounded-md bg-slate-100 px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 disabled:opacity-40"
+          >
+            Apartamento Interior / Dollhouse
+          </button>
+        </div>
+      </SidebarSection>
+
+      <SidebarSection title="Video Promocional">
+        {!isPlaying ? (
+          <button
+            onClick={onStartRecording}
+            className="w-full rounded-md bg-indigo-600 px-2 py-1.5 text-left text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+          >
+            Generar Video Promocional ({recordingLabel})
+          </button>
+        ) : (
+          <div className="space-y-1.5">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="h-full bg-indigo-600 transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+            </div>
+            <button onClick={onCancelRecording} className="w-full rounded-md bg-red-600 px-2 py-1.5 text-left text-xs font-medium text-white transition-colors hover:bg-red-700">
+              Cancelar Grabación
+            </button>
+          </div>
+        )}
+      </SidebarSection>
+    </>
+  );
+}
+
 export interface UnitInteriorData {
   unitId: string;
   unitName: string;
   rooms: RoomView[];
   finish: FinishSelection;
+}
+
+/** A COMPLETED unit to fly to for the typology preview / interior view preset — real records, just not yet differentiated by real bedroom count (see scene-presets.ts). */
+interface RepresentativeUnit {
+  towerId: string;
+  towerIndex: number;
+  floorId: string;
+  elementId: string;
+}
+
+function findRepresentativeUnits(towers: TwinTowerModel[], count: number): RepresentativeUnit[] {
+  const found: RepresentativeUnit[] = [];
+  for (let towerIndex = 0; towerIndex < towers.length; towerIndex++) {
+    const tower = towers[towerIndex];
+    for (const floor of tower.floors) {
+      for (const cell of floor.cells) {
+        if (cell.status === "COMPLETED") {
+          found.push({ towerId: tower.id, towerIndex, floorId: floor.id, elementId: cell.id });
+          if (found.length >= count) return found;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+type FlightKind = "promo" | "facade" | "pool" | "typology";
+interface Flight {
+  kind: FlightKind;
+  waypoints: CameraWaypoint[];
+  duration: number;
+  target?: RepresentativeUnit;
 }
 
 export function TwinScene({
@@ -722,10 +984,14 @@ export function TwinScene({
   /** Non-null when the selected element is a UNIT — swaps the whole scene to the cutaway interior view. */
   unitInterior?: UnitInteriorData | null;
 }) {
+  const select = useSelect();
   const [layers, setLayers] = useState<LayerState>({ structure: true, electrical: true, hydro: true, xray: false, showroom: false });
+  const [lightingMood, setLightingMood] = useState<LightingMood>(LIGHTING_MOODS[0]);
   const { factorRef: explodeFactorRef, factor: explodeFactor, setFactor: setExplodeFactor } = useExplodedView(0);
-  const [cinematic, setCinematic] = useState<{ playing: boolean; progress: number }>({ playing: false, progress: 0 });
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [progress, setProgress] = useState(0);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+  const orbitRef = useRef<OrbitControlsImpl | null>(null);
   const lastProgressRef = useRef(0);
   const recorder = useSceneRecorder();
   const recordingLabel = useRecordingFormatLabel();
@@ -733,27 +999,85 @@ export function TwinScene({
   const delivered = month >= PROJECT_COMPLETION_MONTH;
   const towerXs = towers.map((_, i) => (i - (towers.length - 1) / 2) * TOWER_SPACING);
   const showroomActive = layers.showroom && !layers.electrical && !layers.hydro && !layers.xray;
+  const rig = LIGHTING_RIGS[lightingMood];
 
   function handleStartRecording() {
     const canvas = canvasElRef.current;
     if (!canvas) return;
     lastProgressRef.current = 0;
     recorder.start(canvas, "torres-meridiano-promocional");
-    setCinematic({ playing: true, progress: 0 });
+    setFlight({ kind: "promo", waypoints: promoWaypoints, duration: 10 });
+    setProgress(0);
   }
 
   function handleCancelRecording() {
     recorder.cancel();
     explodeFactorRef.current = 0;
     setExplodeFactor(0);
-    setCinematic({ playing: false, progress: 0 });
+    setFlight(null);
+    setProgress(0);
   }
 
-  function handleCinematicFinished() {
-    recorder.finish();
-    setExplodeFactor(explodeFactorRef.current);
-    setCinematic({ playing: false, progress: 0 });
+  function handleFlightProgress(t: number) {
+    if (flight?.kind === "promo") {
+      const explodeStart = 0.62;
+      explodeFactorRef.current = t < explodeStart ? 0 : Math.min(1, (t - explodeStart) / (1 - explodeStart));
+    }
+    // Throttled to ~10 updates/sec — plenty smooth for a progress bar, and far cheaper
+    // than re-rendering the parent (and re-diffing the whole tower) 60x/sec.
+    if (Math.abs(t - lastProgressRef.current) < 0.02 && t < 1) return;
+    lastProgressRef.current = t;
+    setProgress(t);
   }
+
+  function handleFlightFinished() {
+    if (flight?.kind === "promo") {
+      recorder.finish();
+      setExplodeFactor(explodeFactorRef.current);
+    }
+    if (flight?.kind === "typology" && flight.target) {
+      select({ tower: flight.target.towerId, floor: flight.target.floorId, element: flight.target.elementId, mep: undefined, room: undefined });
+    }
+    // OrbitControls stays mounted (just disabled) through the flight so it never fights the
+    // scripted path, but its internal target/spherical state is otherwise frozen wherever it
+    // was before the flight started. Explicitly re-sync it to the rig's actual final aim point
+    // before handing control back — otherwise the very next orbit-control update snaps the
+    // camera back toward that stale pre-flight framing.
+    const lastWaypoint = flight?.waypoints[flight.waypoints.length - 1];
+    if (orbitRef.current && lastWaypoint) {
+      orbitRef.current.target.set(...lastWaypoint.lookAt);
+      orbitRef.current.update();
+    }
+    setFlight(null);
+    setProgress(0);
+  }
+
+  function handleSelectView(view: "facade" | "pool") {
+    if (flight) return;
+    const siteMinX = Math.min(...towerXs, 0);
+    const siteMaxX = Math.max(...towerXs, 0);
+    const siteCenterX = (siteMinX + siteMaxX) / 2;
+    const from: CameraWaypoint = { t: 0, position: [8, 10, 13], lookAt: [siteCenterX, 2.5, 0] };
+    const to: CameraWaypoint =
+      view === "facade"
+        ? { t: 1, position: [siteCenterX + 3, 6, 12], lookAt: [siteCenterX, 3, 0] }
+        : { t: 1, position: [siteCenterX + 1, 3.2, 12.5], lookAt: [siteCenterX, 0.2, 6.5] };
+    setFlight({ kind: view, waypoints: [from, to], duration: 2.5 });
+  }
+
+  function handleSelectTypology(id: TypologyId) {
+    if (flight) return;
+    const idx = TYPOLOGIES.findIndex((t) => t.id === id);
+    const units = findRepresentativeUnits(towers, TYPOLOGIES.length);
+    const target = units[idx] ?? units[0];
+    if (!target) return;
+    const heroX = towerXs[target.towerIndex] ?? 0;
+    const from: CameraWaypoint = { t: 0, position: [8, 10, 13], lookAt: [heroX, 3, 0] };
+    const to: CameraWaypoint = { t: 1, position: [heroX + 1.6, 3.4, 4], lookAt: [heroX, 2.6, 0.5] };
+    setFlight({ kind: "typology", waypoints: [from, to], duration: 2, target });
+  }
+
+  const representativeUnitsExist = findRepresentativeUnits(towers, 1).length > 0;
 
   if (unitInterior) {
     return (
@@ -822,35 +1146,22 @@ export function TwinScene({
     { t: 1, position: [heroX + 6.5, 5, 6.5], lookAt: [heroX, 3.4, 0] },
   ];
 
-  function handlePromoProgress(t: number) {
-    const explodeStart = 0.62;
-    explodeFactorRef.current = t < explodeStart ? 0 : Math.min(1, (t - explodeStart) / (1 - explodeStart));
-    // Throttled to ~10 updates/sec — plenty smooth for a progress bar, and far cheaper
-    // than re-rendering the parent (and re-diffing the whole tower) 60x/sec.
-    if (Math.abs(t - lastProgressRef.current) < 0.02 && t < 1) return;
-    lastProgressRef.current = t;
-    setCinematic((c) => (c.playing ? { ...c, progress: t } : c));
-  }
-
   return (
     <>
       <Canvas ref={canvasElRef} frameloop="always">
-        <color attach="background" args={["#eef1f5"]} />
-        <ambientLight intensity={0.7} color="#fff8f0" />
-        <directionalLight position={[10, 15, 8]} intensity={0.95} color="#fff1e0" />
-        <directionalLight position={[-8, 6, -6]} intensity={0.3} color="#e0f2fe" />
-        <Environment resolution={128}>
-          <Lightformer intensity={2} color="#ffedd5" position={[0, 8, 6]} scale={[10, 5, 1]} />
-          <Lightformer intensity={0.6} color="#e0f2fe" position={[-8, 4, -6]} rotation={[0, Math.PI / 2, 0]} scale={[8, 8, 1]} />
-          <Lightformer intensity={0.4} color="#ffffff" position={[0, -6, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 12, 1]} />
-        </Environment>
-        <PerspectiveCamera makeDefault position={[8, 10, 13]} fov={42} />
-        {/* Unmounted (not just disabled) while the cinematic path is playing — OrbitControls
-            re-asserts camera.position from its own internal state every frame, which would
-            otherwise fight the scripted path for control of the camera. */}
-        {!cinematic.playing && <OrbitControls makeDefault minDistance={4} maxDistance={40} target={[0, 2.5, 0]} />}
-        {cinematic.playing && (
-          <CinematicCameraRig waypoints={promoWaypoints} duration={10} playing onProgress={handlePromoProgress} onFinished={handleCinematicFinished} />
+        <color attach="background" args={[rig.background]} />
+        <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
+        <directionalLight position={[10, 15, 8]} intensity={rig.sunIntensity} color={rig.sunColor} />
+        <directionalLight position={[-8, 6, -6]} intensity={rig.fillIntensity} color={rig.fillColor} />
+        <SceneEnvironment />
+        <PerspectiveCamera makeDefault position={INITIAL_CAMERA_POSITION} fov={42} />
+        {/* Kept permanently mounted (never unmounted/reconstructed) so its internal target/spherical
+            state survives across flights; only `enabled` toggles. Its own per-frame `.update()` call
+            is skipped entirely while disabled — see the drei source — so it never fights the scripted
+            path for control of the camera while a flight is playing. */}
+        <OrbitControls ref={orbitRef} makeDefault enabled={!flight} minDistance={4} maxDistance={40} target={FREE_ORBIT_TARGET} />
+        {flight && (
+          <CinematicCameraRig waypoints={flight.waypoints} duration={flight.duration} playing onProgress={handleFlightProgress} onFinished={handleFlightFinished} />
         )}
         {siteOnly
           ? towers.map((t, i) => (
@@ -880,23 +1191,42 @@ export function TwinScene({
             <PeopleCluster people={plazaPeople} />
           </>
         )}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.55, 0]}>
-          <planeGeometry args={[20, 14]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.55, 3]}>
+          <planeGeometry args={[26, 26]} />
           <meshStandardMaterial color="#e2e8f0" />
         </mesh>
-        <ContactShadows position={[0, -0.549, 0]} opacity={0.35} scale={22} blur={2.2} far={5} />
+        <ContactShadows position={[0, -0.549, 0]} opacity={0.65} scale={40} blur={1.5} far={8} />
       </Canvas>
-      <LayerControls layers={layers} setLayers={setLayers} />
+
       {!siteOnly && (
-        <CinematicToolsPanel
-          className="absolute bottom-4 right-4 w-64"
-          explodeFactor={explodeFactor}
-          onExplodeChange={(v) => setExplodeFactor(v)}
-          isPlaying={cinematic.playing}
-          progress={cinematic.progress}
-          recordingLabel={recordingLabel}
-          onStartRecording={handleStartRecording}
-          onCancelRecording={handleCancelRecording}
+        <ControlSidebar
+          comercial={
+            <CommercialTab
+              onSelectTypology={handleSelectTypology}
+              lightingMood={lightingMood}
+              onLightingChange={setLightingMood}
+              showroomActive={layers.showroom}
+              onToggleShowroom={() => setLayers({ ...layers, showroom: !layers.showroom })}
+              onSelectView={handleSelectView}
+              viewDisabled={!!flight || !representativeUnitsExist}
+              isPlaying={flight?.kind === "promo"}
+              progress={progress}
+              recordingLabel={recordingLabel}
+              onStartRecording={handleStartRecording}
+              onCancelRecording={handleCancelRecording}
+            />
+          }
+          ingenieria={
+            <EngineeringTab
+              layers={layers}
+              setLayers={setLayers}
+              month={month}
+              onMonthChange={(m) => select({ month: String(m) })}
+              explodeFactor={explodeFactor}
+              onExplodeChange={setExplodeFactor}
+              explodeDisabled={!!flight}
+            />
+          }
         />
       )}
     </>

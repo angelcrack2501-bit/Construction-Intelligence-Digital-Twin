@@ -3,14 +3,23 @@
 import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Text, Environment, Lightformer, ContactShadows } from "@react-three/drei";
+import { OrbitControls, Text, ContactShadows } from "@react-three/drei";
 import { useTwinSelect } from "./use-twin-select";
 import type { RoomView, RoomType } from "@/lib/twin/rooms";
 import type { FinishSelection } from "@/lib/twin/finish-selection";
-import { WALL_COLOR_HEX, FLOOR_COLOR_HEX, CABINETRY_COLOR_HEX } from "@/lib/twin/finish-colors";
+import {
+  WALL_COLOR_HEX,
+  FLOOR_COLOR_HEX,
+  CABINETRY_COLOR_HEX,
+  WALL_MATERIAL_PROPS,
+  FLOOR_MATERIAL_PROPS,
+  CABINETRY_MATERIAL_PROPS,
+} from "@/lib/twin/finish-colors";
 import { InteriorPerson } from "./ShowroomDressing";
 import { useExplodeOffset } from "./useExplodedView";
 import { CinematicCameraRig, type CameraWaypoint } from "./useCinematicPath";
+import { SceneEnvironment } from "./SceneEnvironment";
+import { LIGHTING_RIGS, type LightingMood } from "./scene-presets";
 
 const SELECTED_TINT = "#f59e0b";
 const WALL_HEIGHT = 2.4;
@@ -54,11 +63,23 @@ function CameraDollyIn({ onDone }: { onDone: () => void }) {
   return null;
 }
 
-function Wall({ position, size, color }: { position: [number, number, number]; size: [number, number, number]; color: string }) {
+function Wall({
+  position,
+  size,
+  color,
+  roughness = 0.9,
+  metalness = 0,
+}: {
+  position: [number, number, number];
+  size: [number, number, number];
+  color: string;
+  roughness?: number;
+  metalness?: number;
+}) {
   return (
     <mesh position={position}>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={0.9} />
+      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   );
 }
@@ -82,11 +103,23 @@ const WALL_EXPLODE = 1.6;
 /** Furniture only nudges out a little, revealing room layout without letting pieces overlap the receding walls. */
 const FURNITURE_EXPLODE = 0.5;
 
-function Furniture({ position, size, color, roughness = 0.7 }: { position: [number, number, number]; size: [number, number, number]; color: string; roughness?: number }) {
+function Furniture({
+  position,
+  size,
+  color,
+  roughness = 0.7,
+  metalness = 0,
+}: {
+  position: [number, number, number];
+  size: [number, number, number];
+  color: string;
+  roughness?: number;
+  metalness?: number;
+}) {
   return (
     <mesh position={position}>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={roughness} />
+      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   );
 }
@@ -105,6 +138,7 @@ function RoomFloor({
   onClick: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const [cx, cz] = ROOM_CENTERS[type];
+  const floorProps = FLOOR_MATERIAL_PROPS[finish.floorType];
   return (
     <group>
       <mesh position={[cx, 0.01, cz]} onClick={onClick}>
@@ -113,7 +147,8 @@ function RoomFloor({
           color={FLOOR_COLOR_HEX[finish.floorType]}
           emissive={selected ? SELECTED_TINT : "#000000"}
           emissiveIntensity={selected ? 0.5 : 0}
-          roughness={0.6}
+          roughness={floorProps.roughness}
+          metalness={floorProps.metalness}
         />
       </mesh>
       <Text position={[cx, 0.05, cz - 1.6]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.32} color="#334155" anchorX="center">
@@ -124,7 +159,15 @@ function RoomFloor({
   );
 }
 
-function FurnitureForRoom({ type, cabinetryColor }: { type: RoomType; cabinetryColor: string }) {
+function FurnitureForRoom({
+  type,
+  cabinetryColor,
+  cabinetryProps,
+}: {
+  type: RoomType;
+  cabinetryColor: string;
+  cabinetryProps: { roughness: number; metalness: number };
+}) {
   switch (type) {
     case "LIVING_ROOM":
       return (
@@ -136,7 +179,7 @@ function FurnitureForRoom({ type, cabinetryColor }: { type: RoomType; cabinetryC
     case "KITCHEN":
       return (
         <>
-          <Furniture position={[2.8, 0.45, 3.3]} size={[1.6, 0.9, 0.6]} color={cabinetryColor} />
+          <Furniture position={[2.8, 0.45, 3.3]} size={[1.6, 0.9, 0.6]} color={cabinetryColor} {...cabinetryProps} />
           <Furniture position={[1.3, 0.45, 3.3]} size={[0.6, 0.9, 0.6]} color="#52525b" roughness={0.3} />
         </>
       );
@@ -144,7 +187,7 @@ function FurnitureForRoom({ type, cabinetryColor }: { type: RoomType; cabinetryC
       return (
         <>
           <Furniture position={[-2.3, 0.25, -2.8]} size={[1.8, 0.5, 2.2]} color="#94a3b8" />
-          <Furniture position={[-3.5, 0.25, -1.8]} size={[0.5, 0.5, 0.5]} color={cabinetryColor} />
+          <Furniture position={[-3.5, 0.25, -1.8]} size={[0.5, 0.5, 0.5]} color={cabinetryColor} {...cabinetryProps} />
         </>
       );
     case "BATHROOM":
@@ -152,7 +195,7 @@ function FurnitureForRoom({ type, cabinetryColor }: { type: RoomType; cabinetryC
         <>
           <Furniture position={[2.8, 0.25, -3.3]} size={[1.4, 0.5, 0.8]} color="#f1f5f9" roughness={0.2} />
           <Furniture position={[1.3, 0.2, -3.3]} size={[0.4, 0.4, 0.5]} color="#f1f5f9" roughness={0.2} />
-          <Furniture position={[1.3, 0.35, -1.3]} size={[0.8, 0.7, 0.4]} color={cabinetryColor} />
+          <Furniture position={[1.3, 0.35, -1.3]} size={[0.8, 0.7, 0.4]} color={cabinetryColor} {...cabinetryProps} />
         </>
       );
   }
@@ -163,6 +206,7 @@ function InteriorContents({
   finish,
   selectedRoomId,
   showroom,
+  lightingMood,
   explodeFactorRef,
   cinematicPlaying,
   onCinematicProgress,
@@ -173,6 +217,7 @@ function InteriorContents({
   finish: FinishSelection;
   selectedRoomId?: string;
   showroom?: boolean;
+  lightingMood: LightingMood;
   explodeFactorRef: RefObject<number>;
   cinematicPlaying: boolean;
   onCinematicProgress: (t: number) => void;
@@ -183,6 +228,9 @@ function InteriorContents({
   const roomsByType = new Map(rooms.map((r) => [r.type, r]));
   const wallColor = WALL_COLOR_HEX[finish.wallColor];
   const cabinetryColor = CABINETRY_COLOR_HEX[finish.cabinetryFinish];
+  const wallProps = WALL_MATERIAL_PROPS[finish.wallColor];
+  const cabinetryProps = CABINETRY_MATERIAL_PROPS[finish.cabinetryFinish];
+  const rig = LIGHTING_RIGS[lightingMood];
 
   function stop(e: ThreeEvent<MouseEvent>) {
     e.stopPropagation();
@@ -194,40 +242,37 @@ function InteriorContents({
       {cinematicPlaying && (
         <CinematicCameraRig waypoints={INTERIOR_PROMO_WAYPOINTS} duration={10} playing onProgress={onCinematicProgress} onFinished={onCinematicFinished} />
       )}
-      <ambientLight intensity={0.8} color="#fff8f0" />
-      <directionalLight position={[6, 10, 4]} intensity={0.75} color="#ffedd5" />
-      <Environment resolution={128}>
-        <Lightformer intensity={1.8} color="#ffedd5" position={[0, 6, 5]} scale={[8, 4, 1]} />
-        <Lightformer intensity={0.5} color="#e0f2fe" position={[-5, 3, -3]} rotation={[0, Math.PI / 2, 0]} scale={[5, 5, 1]} />
-      </Environment>
+      <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
+      <directionalLight position={[6, 10, 4]} intensity={rig.sunIntensity} color={rig.sunColor} />
+      <SceneEnvironment />
       {showroom && <InteriorPerson position={[-1.1, 0, 2.6]} />}
 
       {/* Perimeter walls — each recedes outward along its own facing direction when exploded */}
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE]}>
-        <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+        <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE]}>
-        <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+        <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE, 0, 0]}>
-        <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
+        <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE, 0, 0]}>
-        <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
+        <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
 
       {/* Internal partitions with a central hallway gap — same radial-outward treatment */}
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE * 0.7]}>
-        <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
+        <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE * 0.7]}>
-        <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
+        <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE * 0.7, 0, 0]}>
-        <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+        <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE * 0.7, 0, 0]}>
-        <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+        <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
       </ExplodingGroup>
 
       {(Object.keys(ROOM_CENTERS) as RoomType[]).map((type) => {
@@ -248,7 +293,7 @@ function InteriorContents({
               }}
             />
             <ExplodingGroup factorRef={explodeFactorRef} direction={furnitureDir}>
-              <FurnitureForRoom type={type} cabinetryColor={cabinetryColor} />
+              <FurnitureForRoom type={type} cabinetryColor={cabinetryColor} cabinetryProps={cabinetryProps} />
             </ExplodingGroup>
           </group>
         );
@@ -282,6 +327,7 @@ export function UnitInteriorScene({
   finish,
   selectedRoomId,
   showroom,
+  lightingMood,
   explodeFactorRef,
   cinematicPlaying,
   onCinematicProgress,
@@ -292,6 +338,7 @@ export function UnitInteriorScene({
   finish: FinishSelection;
   selectedRoomId?: string;
   showroom?: boolean;
+  lightingMood: LightingMood;
   explodeFactorRef: RefObject<number>;
   cinematicPlaying: boolean;
   onCinematicProgress: (t: number) => void;
@@ -299,15 +346,17 @@ export function UnitInteriorScene({
   canvasRef: RefObject<HTMLCanvasElement | null>;
 }) {
   const [controlsEnabled, setControlsEnabled] = useState(false);
+  const rig = LIGHTING_RIGS[lightingMood];
 
   return (
     <Canvas ref={canvasRef} frameloop="always" camera={{ position: [15, 16, 15], fov: 45 }}>
-      <color attach="background" args={["#eef1f5"]} />
+      <color attach="background" args={[rig.background]} />
       <InteriorContents
         rooms={rooms}
         finish={finish}
         selectedRoomId={selectedRoomId}
         showroom={showroom}
+        lightingMood={lightingMood}
         explodeFactorRef={explodeFactorRef}
         cinematicPlaying={cinematicPlaying}
         onCinematicProgress={onCinematicProgress}
