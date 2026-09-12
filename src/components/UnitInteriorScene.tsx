@@ -1,13 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Text } from "@react-three/drei";
+import { OrbitControls, Text, Environment, Lightformer, ContactShadows } from "@react-three/drei";
 import { useTwinSelect } from "./use-twin-select";
 import type { RoomView, RoomType } from "@/lib/twin/rooms";
 import type { FinishSelection } from "@/lib/twin/finish-selection";
 import { WALL_COLOR_HEX, FLOOR_COLOR_HEX, CABINETRY_COLOR_HEX } from "@/lib/twin/finish-colors";
+import { InteriorPerson } from "./ShowroomDressing";
+import { useExplodeOffset } from "./useExplodedView";
+import { CinematicCameraRig, type CameraWaypoint } from "./useCinematicPath";
 
 const SELECTED_TINT = "#f59e0b";
 const WALL_HEIGHT = 2.4;
@@ -59,6 +62,25 @@ function Wall({ position, size, color }: { position: [number, number, number]; s
     </mesh>
   );
 }
+
+/** Wraps a piece (a wall, a room's furniture) in a group that separates outward along `direction` as the exploded-view factor rises — same damped-offset primitive the exterior tower scene uses. */
+function ExplodingGroup({
+  factorRef,
+  direction,
+  children,
+}: {
+  factorRef: RefObject<number>;
+  direction: [number, number, number];
+  children: React.ReactNode;
+}) {
+  const ref = useExplodeOffset(factorRef, direction);
+  return <group ref={ref}>{children}</group>;
+}
+
+/** How far the perimeter/partition walls separate outward from the apartment's center at full explosion. */
+const WALL_EXPLODE = 1.6;
+/** Furniture only nudges out a little, revealing room layout without letting pieces overlap the receding walls. */
+const FURNITURE_EXPLODE = 0.5;
 
 function Furniture({ position, size, color, roughness = 0.7 }: { position: [number, number, number]; size: [number, number, number]; color: string; roughness?: number }) {
   return (
@@ -140,11 +162,21 @@ function InteriorContents({
   rooms,
   finish,
   selectedRoomId,
+  showroom,
+  explodeFactorRef,
+  cinematicPlaying,
+  onCinematicProgress,
+  onCinematicFinished,
   onAnimationDone,
 }: {
   rooms: RoomView[];
   finish: FinishSelection;
   selectedRoomId?: string;
+  showroom?: boolean;
+  explodeFactorRef: RefObject<number>;
+  cinematicPlaying: boolean;
+  onCinematicProgress: (t: number) => void;
+  onCinematicFinished: () => void;
   onAnimationDone: () => void;
 }) {
   const select = useTwinSelect();
@@ -159,37 +191,68 @@ function InteriorContents({
   return (
     <>
       <CameraDollyIn onDone={onAnimationDone} />
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[6, 10, 4]} intensity={0.7} />
+      {cinematicPlaying && (
+        <CinematicCameraRig waypoints={INTERIOR_PROMO_WAYPOINTS} duration={10} playing onProgress={onCinematicProgress} onFinished={onCinematicFinished} />
+      )}
+      <ambientLight intensity={0.8} color="#fff8f0" />
+      <directionalLight position={[6, 10, 4]} intensity={0.75} color="#ffedd5" />
+      <Environment resolution={128}>
+        <Lightformer intensity={1.8} color="#ffedd5" position={[0, 6, 5]} scale={[8, 4, 1]} />
+        <Lightformer intensity={0.5} color="#e0f2fe" position={[-5, 3, -3]} rotation={[0, Math.PI / 2, 0]} scale={[5, 5, 1]} />
+      </Environment>
+      {showroom && <InteriorPerson position={[-1.1, 0, 2.6]} />}
 
-      {/* Perimeter walls */}
-      <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
-      <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
-      <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
-      <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
+      {/* Perimeter walls — each recedes outward along its own facing direction when exploded */}
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE]}>
+        <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE]}>
+        <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE, 0, 0]}>
+        <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE, 0, 0]}>
+        <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} />
+      </ExplodingGroup>
 
-      {/* Internal partitions with a central hallway gap */}
-      <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
-      <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
-      <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
-      <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+      {/* Internal partitions with a central hallway gap — same radial-outward treatment */}
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE * 0.7]}>
+        <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE * 0.7]}>
+        <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE * 0.7, 0, 0]}>
+        <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+      </ExplodingGroup>
+      <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE * 0.7, 0, 0]}>
+        <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} />
+      </ExplodingGroup>
 
-      {(Object.keys(ROOM_CENTERS) as RoomType[]).map((type) => (
-        <group key={type}>
-          <RoomFloor
-            type={type}
-            room={roomsByType.get(type)}
-            finish={finish}
-            selected={roomsByType.get(type)?.id === selectedRoomId}
-            onClick={(e) => {
-              stop(e);
-              const room = roomsByType.get(type);
-              if (room) select({ room: room.id });
-            }}
-          />
-          <FurnitureForRoom type={type} cabinetryColor={cabinetryColor} />
-        </group>
-      ))}
+      {(Object.keys(ROOM_CENTERS) as RoomType[]).map((type) => {
+        const [cx, cz] = ROOM_CENTERS[type];
+        const len = Math.hypot(cx, cz) || 1;
+        const furnitureDir: [number, number, number] = [(cx / len) * FURNITURE_EXPLODE, 0, (cz / len) * FURNITURE_EXPLODE];
+        return (
+          <group key={type}>
+            <RoomFloor
+              type={type}
+              room={roomsByType.get(type)}
+              finish={finish}
+              selected={roomsByType.get(type)?.id === selectedRoomId}
+              onClick={(e) => {
+                stop(e);
+                const room = roomsByType.get(type);
+                if (room) select({ room: room.id });
+              }}
+            />
+            <ExplodingGroup factorRef={explodeFactorRef} direction={furnitureDir}>
+              <FurnitureForRoom type={type} cabinetryColor={cabinetryColor} />
+            </ExplodingGroup>
+          </group>
+        );
+      })}
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
         <planeGeometry args={[9, 9]} />
@@ -199,22 +262,61 @@ function InteriorContents({
   );
 }
 
+/**
+ * Interior promo path: (1) a wide aerial-ish establishing orbit over the whole unit,
+ * (2) a dolly toward the living room/entrance, (3) a close orbit around the finished
+ * kitchen showcasing the chosen finishes — the "cutaway showing personalized finishes"
+ * shot the brief asks for, staying entirely within this unit's own canvas.
+ */
+const INTERIOR_PROMO_WAYPOINTS: CameraWaypoint[] = [
+  { t: 0, position: [7, 8, 7], lookAt: [0, 0.4, 0] },
+  { t: 0.2, position: [0.2, 9, 0.1], lookAt: [0, 0, 0] },
+  { t: 0.4, position: [-6, 5.5, 7], lookAt: [0, 0.5, 0] },
+  { t: 0.62, position: [-3.4, 2, 4.2], lookAt: [-2, 0.6, 2] },
+  { t: 0.8, position: [3.6, 2.2, 4.6], lookAt: [2, 0.8, 3] },
+  { t: 1, position: [1.6, 2.6, 1.2], lookAt: [2, 0.5, 3.2] },
+];
+
 export function UnitInteriorScene({
   rooms,
   finish,
   selectedRoomId,
+  showroom,
+  explodeFactorRef,
+  cinematicPlaying,
+  onCinematicProgress,
+  onCinematicFinished,
+  canvasRef,
 }: {
   rooms: RoomView[];
   finish: FinishSelection;
   selectedRoomId?: string;
+  showroom?: boolean;
+  explodeFactorRef: RefObject<number>;
+  cinematicPlaying: boolean;
+  onCinematicProgress: (t: number) => void;
+  onCinematicFinished: () => void;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
 }) {
   const [controlsEnabled, setControlsEnabled] = useState(false);
 
   return (
-    <Canvas frameloop="always" camera={{ position: [15, 16, 15], fov: 45 }}>
+    <Canvas ref={canvasRef} frameloop="always" camera={{ position: [15, 16, 15], fov: 45 }}>
       <color attach="background" args={["#eef1f5"]} />
-      <InteriorContents rooms={rooms} finish={finish} selectedRoomId={selectedRoomId} onAnimationDone={() => setControlsEnabled(true)} />
-      {controlsEnabled && <OrbitControls makeDefault minDistance={3} maxDistance={16} target={[0, 0.8, 0]} maxPolarAngle={Math.PI / 2.1} />}
+      <InteriorContents
+        rooms={rooms}
+        finish={finish}
+        selectedRoomId={selectedRoomId}
+        showroom={showroom}
+        explodeFactorRef={explodeFactorRef}
+        cinematicPlaying={cinematicPlaying}
+        onCinematicProgress={onCinematicProgress}
+        onCinematicFinished={onCinematicFinished}
+        onAnimationDone={() => setControlsEnabled(true)}
+      />
+      <ContactShadows position={[0, 0.001, 0]} opacity={0.3} scale={9} blur={1.6} far={2} />
+      {/* Unmounted (not just disabled) while the cinematic path plays, for the same reason as the exterior scene — OrbitControls would otherwise fight the scripted path every frame. */}
+      {controlsEnabled && !cinematicPlaying && <OrbitControls makeDefault minDistance={3} maxDistance={16} target={[0, 0.8, 0]} maxPolarAngle={Math.PI / 2.1} />}
     </Canvas>
   );
 }
