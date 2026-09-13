@@ -137,7 +137,7 @@ export function UnitInteriorView({
         comercial={
           <>
             <SidebarSection title="AI Copilot Bridge">
-              <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="interior" />
+              <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="interior" selectionLabel={unitName} />
             </SidebarSection>
             <SidebarSection title="Personalización de Acabados en Vivo">
               <div className="flex items-center justify-between">

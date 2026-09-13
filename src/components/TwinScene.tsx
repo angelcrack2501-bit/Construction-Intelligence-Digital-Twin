@@ -3,7 +3,7 @@
 import { memo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera, OrthographicCamera, ContactShadows, Text } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera, OrthographicCamera, ContactShadows, Text, useCursor } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { TwinTowerModel, TwinFloorModel } from "@/lib/twin/queries";
 import type { MepSegmentView } from "@/lib/twin/mep";
@@ -54,6 +54,8 @@ const WINDOW_COLOR = "#7dd3fc";
 const GHOST_COLOR = "#cbd5e1";
 const DELAYED_TINT = "#ef4444";
 const SELECTED_TINT = "#f59e0b";
+/** Subtle hover glow — distinct from the amber "selected" tint so hovering never reads as already-clicked. */
+const HOVER_TINT = "#7dd3fc";
 const ELECTRICAL_COLOR = "#f97316";
 const HYDRO_COLOR = "#2563eb";
 const BRICK_COLOR = "#9a4b3a";
@@ -112,6 +114,9 @@ function ConstructionVolume({
   /** Alternates finished units between exposed-brick and stucco facades for visual variety, matching real mixed-material buildings. */
   brickVariant?: boolean;
 }) {
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered && !!onClick);
+
   if (status === "NOT_STARTED") {
     return (
       <mesh position={position}>
@@ -127,14 +132,33 @@ function ConstructionVolume({
 
   return (
     <group>
-      <mesh position={position} onClick={onClick}>
+      <mesh
+        position={position}
+        onClick={onClick}
+        onPointerOver={
+          onClick
+            ? (e) => {
+                e.stopPropagation();
+                setHovered(true);
+              }
+            : undefined
+        }
+        onPointerOut={
+          onClick
+            ? (e) => {
+                e.stopPropagation();
+                setHovered(false);
+              }
+            : undefined
+        }
+      >
         <boxGeometry args={args} />
         <meshStandardMaterial
           color={isCompleted ? facadeColor : CONCRETE_COLOR}
           roughness={isCompleted ? (brickVariant ? 0.85 : 0.5) : 0.95}
           metalness={0}
-          emissive={highlighted ? SELECTED_TINT : isDelayed ? DELAYED_TINT : "#000000"}
-          emissiveIntensity={highlighted ? 0.6 : isDelayed ? 0.3 : 0}
+          emissive={highlighted ? SELECTED_TINT : isDelayed ? DELAYED_TINT : hovered ? HOVER_TINT : "#000000"}
+          emissiveIntensity={highlighted ? 0.6 : isDelayed ? 0.3 : hovered ? 0.4 : 0}
           transparent={xray}
           opacity={xray ? 0.15 : 1}
           depthWrite={!xray}
@@ -190,6 +214,9 @@ function MepVolume({
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   highlighted?: boolean;
 }) {
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered && !!onClick);
+
   if (status === "NOT_STARTED") {
     return (
       <mesh position={position}>
@@ -199,9 +226,34 @@ function MepVolume({
     );
   }
   return (
-    <mesh position={position} onClick={onClick}>
+    <mesh
+      position={position}
+      onClick={onClick}
+      onPointerOver={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              setHovered(true);
+            }
+          : undefined
+      }
+      onPointerOut={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              setHovered(false);
+            }
+          : undefined
+      }
+    >
       <boxGeometry args={args} />
-      <meshStandardMaterial color={color} roughness={0.35} metalness={0.4} emissive={highlighted ? SELECTED_TINT : "#000000"} emissiveIntensity={highlighted ? 0.6 : 0} />
+      <meshStandardMaterial
+        color={color}
+        roughness={0.35}
+        metalness={0.4}
+        emissive={highlighted ? SELECTED_TINT : hovered ? HOVER_TINT : "#000000"}
+        emissiveIntensity={highlighted ? 0.6 : hovered ? 0.5 : 0}
+      />
     </mesh>
   );
 }
@@ -1114,6 +1166,40 @@ export function TwinScene({
 
   const representativeUnitsExist = findRepresentativeUnits(towers, 1).length > 0;
 
+  // Human-readable label for whatever is currently selected — shown in the AI Copilot Bridge
+  // so "the active context" is explicit, not implicit. Resolved from the same `towers`/
+  // `mepSegmentsByTower` data already on hand, no extra query needed. Priority mirrors the
+  // side panel's own priority in twin/page.tsx (element > floor > tower), plus MEP segments.
+  function resolveSelectionLabel(): string | undefined {
+    if (selectedElementId) {
+      for (const tower of towers) {
+        if (tower.foundation?.id === selectedElementId) return `${tower.foundation.name} (${tower.name})`;
+        if (tower.core?.id === selectedElementId) return `${tower.core.name} (${tower.name})`;
+        for (const floor of tower.floors) {
+          const cell = floor.cells.find((c) => c.id === selectedElementId);
+          if (cell) return `${cell.name} — ${tower.name} / ${floor.name}`;
+        }
+      }
+    }
+    if (selectedMepId) {
+      for (const segs of Object.values(mepSegmentsByTower)) {
+        const seg = segs.find((s) => s.id === selectedMepId);
+        if (seg) return `${seg.name} (${seg.towerName}${seg.floorName ? ` / ${seg.floorName}` : ""})`;
+      }
+    }
+    if (selectedFloorId) {
+      for (const tower of towers) {
+        const floor = tower.floors.find((f) => f.id === selectedFloorId);
+        if (floor) return `${tower.name} / ${floor.name}`;
+      }
+    }
+    if (selectedTowerId) {
+      return towers.find((t) => t.id === selectedTowerId)?.name;
+    }
+    return undefined;
+  }
+  const selectionLabel = resolveSelectionLabel();
+
   /** Applies structured actions from the AI Copilot Bridge to this scene's own local state — the same setters the manual sidebar controls use. Floor/wall/cabinetry actions are filtered out upstream (AI3DBridge, mode="exterior") since there's no single unit's finish selection to change here. */
   function handleAIActions(actions: SceneAction[]) {
     for (const action of actions) {
@@ -1281,7 +1367,7 @@ export function TwinScene({
           comercial={
             <>
               <SidebarSection title="AI Copilot Bridge">
-                <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="exterior" />
+                <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="exterior" selectionLabel={selectionLabel} />
               </SidebarSection>
               <CommercialTab
                 onSelectTypology={handleSelectTypology}

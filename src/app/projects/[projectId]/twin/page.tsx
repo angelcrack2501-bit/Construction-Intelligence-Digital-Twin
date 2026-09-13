@@ -225,14 +225,34 @@ async function ElementPanel({ elementId, month }: { elementId: string; month: nu
         <p className="text-xs text-slate-400">{detail.code} · {detail.location}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
+        <Stat label="Floor" value={detail.floorName} />
         <Stat label="Progress" value={`${detail.progressPct.toFixed(1)}%`} />
         <div>
           <div className="text-xs font-medium text-slate-400">Status</div>
           <div className="mt-1"><StatusBadge status={detail.status} /></div>
         </div>
-        <Stat label="Quantity" value={`${detail.plannedQuantity} ${detail.quantityUnit}`} />
+        <Stat label="Área" value={detail.areaM2 != null ? `${detail.areaM2} m²` : `${detail.plannedQuantity} ${detail.quantityUnit}`} />
         <Stat label="Material" value={detail.primaryMaterial} small />
       </div>
+      {(detail.mepLayers.electrical || detail.mepLayers.hydro) && (
+        <div>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Capas MEP en este piso</h3>
+          <ul className="space-y-1.5">
+            {detail.mepLayers.electrical && (
+              <li className="flex items-center justify-between rounded-md border border-slate-100 px-2.5 py-1.5 text-xs">
+                <span className="text-slate-700">Eléctrica — {detail.mepLayers.electrical.progressPct.toFixed(0)}%</span>
+                <StatusBadge status={detail.mepLayers.electrical.status} />
+              </li>
+            )}
+            {detail.mepLayers.hydro && (
+              <li className="flex items-center justify-between rounded-md border border-slate-100 px-2.5 py-1.5 text-xs">
+                <span className="text-slate-700">Hidrosanitaria — {detail.mepLayers.hydro.progressPct.toFixed(0)}%</span>
+                <StatusBadge status={detail.mepLayers.hydro.status} />
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
       <div className="space-y-2 border-t border-slate-100 pt-4 text-xs">
         <Row label="Associated activity" value={detail.activity?.name ?? "—"} />
         <Row label="Prerequisite" value={detail.prerequisite ? `${detail.prerequisite.name} (${detail.prerequisite.status})` : "None"} />

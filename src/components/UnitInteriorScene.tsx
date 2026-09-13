@@ -3,7 +3,7 @@
 import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Text, ContactShadows } from "@react-three/drei";
+import { OrbitControls, Text, ContactShadows, useCursor } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useTwinSelect } from "./use-twin-select";
 import type { RoomView, RoomType } from "@/lib/twin/rooms";
@@ -23,6 +23,8 @@ import { SceneEnvironment } from "./SceneEnvironment";
 import { LIGHTING_RIGS, type LightingMood } from "./scene-presets";
 
 const SELECTED_TINT = "#f59e0b";
+/** Subtle hover glow — distinct from the amber "selected" tint, matching the exterior scene's hover treatment. */
+const HOVER_TINT = "#7dd3fc";
 const WALL_HEIGHT = 2.4;
 /** Stable array reference (module scope) for OrbitControls' free-roam target — same fix as the exterior scene's INITIAL_CAMERA_POSITION: a fresh array literal every render can make drei re-apply the prop unnecessarily. */
 const FREE_ORBIT_TARGET: [number, number, number] = [0, 0.8, 0];
@@ -142,14 +144,27 @@ function RoomFloor({
 }) {
   const [cx, cz] = ROOM_CENTERS[type];
   const floorProps = FLOOR_MATERIAL_PROPS[finish.floorType];
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered);
   return (
     <group>
-      <mesh position={[cx, 0.01, cz]} onClick={onClick}>
+      <mesh
+        position={[cx, 0.01, cz]}
+        onClick={onClick}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          setHovered(false);
+        }}
+      >
         <boxGeometry args={[3.8, 0.02, 3.8]} />
         <meshStandardMaterial
           color={FLOOR_COLOR_HEX[finish.floorType]}
-          emissive={selected ? SELECTED_TINT : "#000000"}
-          emissiveIntensity={selected ? 0.5 : 0}
+          emissive={selected ? SELECTED_TINT : hovered ? HOVER_TINT : "#000000"}
+          emissiveIntensity={selected ? 0.5 : hovered ? 0.35 : 0}
           roughness={floorProps.roughness}
           metalness={floorProps.metalness}
         />

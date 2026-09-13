@@ -18,6 +18,7 @@ export function AI3DBridge({
   month,
   onActions,
   mode,
+  selectionLabel,
 }: {
   projectId: string;
   month: number;
@@ -25,6 +26,8 @@ export function AI3DBridge({
   /** "exterior": finish actions (floor/wall/cabinetry) don't apply — there's no single unit selected.
    *  "interior": camera-view actions (facade/pool) don't apply — this canvas can't fly around the site. */
   mode: "exterior" | "interior";
+  /** Human-readable label for whatever is currently selected (a unit, floor, tower, or MEP segment) — shown so it's explicit, not implicit, that a command like "piso en madera oscura" targets this specific selection. */
+  selectionLabel?: string;
 }) {
   const [input, setInput] = useState("");
   const [lastAnswer, setLastAnswer] = useState<string | null>(null);
@@ -56,6 +59,9 @@ export function AI3DBridge({
 
   return (
     <div className="space-y-2">
+      <div className={`rounded-md px-2 py-1 text-[10px] font-medium ${selectionLabel ? "bg-sky-50 text-sky-700" : "bg-slate-50 text-slate-400"}`}>
+        {selectionLabel ? `Selección activa: ${selectionLabel}` : "Sin selección — clic en una unidad, piso, torre o tubería"}
+      </div>
       <div className="flex flex-wrap gap-1">
         {EXAMPLE_COMMANDS.map((cmd) => (
           <button

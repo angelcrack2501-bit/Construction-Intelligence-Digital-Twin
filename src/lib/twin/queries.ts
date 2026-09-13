@@ -1,4 +1,5 @@
 import { prisma } from "../prisma";
+import { getMepSegmentsForTower } from "./mep";
 
 export interface TowerRollup {
   id: string;
@@ -224,6 +225,8 @@ export interface ElementDetail {
   name: string;
   type: string;
   location: string;
+  floorName: string;
+  towerName: string;
   areaM2: number | null;
   primaryMaterial: string;
   plannedQuantity: number;
@@ -234,6 +237,11 @@ export interface ElementDetail {
   prerequisite: { id: string; name: string; status: string } | null;
   nextActivity: { id: string; name: string; status: string } | null;
   relatedDocuments: Array<{ id: string; type: string; title: string }>;
+  /** Real MEP conduit status for this element's own floor — same schedule-derived data as the 3D MEP layer, not a separately invented number. Null when this floor has no MEP segments seeded (e.g. a non-UNIT element like the foundation/core). */
+  mepLayers: {
+    electrical: { status: string; progressPct: number } | null;
+    hydro: { status: string; progressPct: number } | null;
+  };
 }
 
 export async function getElementDetail(elementId: string, month: number): Promise<ElementDetail> {
@@ -260,12 +268,22 @@ export async function getElementDetail(elementId: string, month: number): Promis
 
   const snap = element.snapshots[0];
 
+  // Real MEP conduit status for this element's own floor — the same schedule-derived
+  // segments the 3D MEP layers already show, looked up by floor level, not re-invented here.
+  const mepSegments = await getMepSegmentsForTower(element.floor.tower.id, month);
+  const floorConduit = (networkType: "ELECTRICAL" | "HYDROSANITARY") =>
+    mepSegments.find((s) => s.networkType === networkType && s.segmentType === "FLOOR_CONDUIT" && s.floorLevel === element.floor.level);
+  const electricalConduit = floorConduit("ELECTRICAL");
+  const hydroConduit = floorConduit("HYDROSANITARY");
+
   return {
     id: element.id,
     code: element.code,
     name: element.name,
     type: element.type,
     location: `${element.floor.tower.name} / ${element.floor.name}`,
+    floorName: element.floor.name,
+    towerName: element.floor.tower.name,
     areaM2: element.areaM2,
     primaryMaterial: element.primaryMaterial,
     plannedQuantity: element.plannedQuantity,
@@ -278,6 +296,10 @@ export async function getElementDetail(elementId: string, month: number): Promis
       : null,
     nextActivity,
     relatedDocuments: element.documents.map((d) => ({ id: d.id, type: d.type, title: d.title })),
+    mepLayers: {
+      electrical: electricalConduit ? { status: electricalConduit.status, progressPct: electricalConduit.progressPct } : null,
+      hydro: hydroConduit ? { status: hydroConduit.status, progressPct: hydroConduit.progressPct } : null,
+    },
   };
 }
 
