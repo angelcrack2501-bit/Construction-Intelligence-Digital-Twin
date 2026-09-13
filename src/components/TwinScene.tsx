@@ -1,8 +1,9 @@
 "use client";
 
 import { memo, useRef, useState, type RefObject } from "react";
+import * as THREE from "three";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera, ContactShadows, Text } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera, OrthographicCamera, ContactShadows, Text } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { TwinTowerModel, TwinFloorModel } from "@/lib/twin/queries";
 import type { MepSegmentView } from "@/lib/twin/mep";
@@ -17,6 +18,7 @@ import { CinematicCameraRig, type CameraWaypoint } from "./useCinematicPath";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
 import { ControlSidebar, SidebarSection } from "./ControlSidebar";
 import { AI3DBridge } from "./AI3DBridge";
+import { PbrShowcaseViewer } from "./PbrShowcaseViewer";
 import { SceneEnvironment } from "./SceneEnvironment";
 import { LIGHTING_MOODS, LIGHTING_RIGS, TYPOLOGIES, type LightingMood, type TypologyId, type SceneAction } from "./scene-presets";
 
@@ -38,6 +40,9 @@ const TOWER_SPACING = 4.2;
  */
 const INITIAL_CAMERA_POSITION: [number, number, number] = [8, 10, 13];
 const FREE_ORBIT_TARGET: [number, number, number] = [0, 2.5, 0];
+/** Equal x/y/z offset — the classic "45°/45°" architectural-model isometric angle for the Dollhouse view toggle. */
+const ISO_CAMERA_POSITION: [number, number, number] = [26, 26, 26];
+const ISO_ZOOM = 24;
 
 // Construction-stage material palette — deliberately distinct from the
 // generic status colors used elsewhere in the app (badges, findings), since
@@ -812,6 +817,9 @@ function CommercialTab({
   onToggleShowroom,
   onSelectView,
   viewDisabled,
+  isometric,
+  onToggleIsometric,
+  flightActive,
   isPlaying,
   progress,
   recordingLabel,
@@ -825,6 +833,10 @@ function CommercialTab({
   onToggleShowroom: () => void;
   onSelectView: (v: "facade" | "pool") => void;
   viewDisabled: boolean;
+  isometric: boolean;
+  onToggleIsometric: () => void;
+  /** True while a scripted camera flight is playing — blocks turning isometric ON (but never blocks turning it back OFF). */
+  flightActive: boolean;
   isPlaying: boolean;
   progress: number;
   recordingLabel: string;
@@ -879,6 +891,15 @@ function CommercialTab({
       </SidebarSection>
 
       <SidebarSection title="Vistas Cinematográficas">
+        <button
+          onClick={onToggleIsometric}
+          disabled={flightActive && !isometric}
+          className={`mb-1.5 w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors disabled:opacity-40 ${
+            isometric ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          {isometric ? "Vista Isométrica (Dollhouse): ON" : "Vista Isométrica (Dollhouse): OFF"}
+        </button>
         <div className="space-y-1.5">
           <button
             onClick={() => onSelectView("facade")}
@@ -922,6 +943,10 @@ function CommercialTab({
             </button>
           </div>
         )}
+      </SidebarSection>
+
+      <SidebarSection title="Vista de Referencia PBR (Demo)">
+        <PbrShowcaseViewer lightingMood={lightingMood} />
       </SidebarSection>
     </>
   );
@@ -996,6 +1021,10 @@ export function TwinScene({
   const { factorRef: explodeFactorRef, factor: explodeFactor, setFactor: setExplodeFactor } = useExplodedView(0);
   const [flight, setFlight] = useState<Flight | null>(null);
   const [progress, setProgress] = useState(0);
+  // Isometric "Dollhouse" mode and the scripted camera flights are mutually exclusive: flights
+  // lerp a PerspectiveCamera's position/FOV framing, which doesn't apply to an orthographic
+  // camera's zoom-based framing. Toggling one is disabled while the other is active.
+  const [isometric, setIsometric] = useState(false);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const orbitRef = useRef<OrbitControlsImpl | null>(null);
   const lastProgressRef = useRef(0);
@@ -1180,18 +1209,35 @@ export function TwinScene({
 
   return (
     <>
-      <Canvas ref={canvasElRef} frameloop="always">
+      <Canvas ref={canvasElRef} frameloop="always" gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}>
         <color attach="background" args={[rig.background]} />
         <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
         <directionalLight position={[10, 15, 8]} intensity={rig.sunIntensity} color={rig.sunColor} />
         <directionalLight position={[-8, 6, -6]} intensity={rig.fillIntensity} color={rig.fillColor} />
         <SceneEnvironment />
-        <PerspectiveCamera makeDefault position={INITIAL_CAMERA_POSITION} fov={42} />
+        {/* Dollhouse/isometric mode swaps to an orthographic camera at the classic equal-x/y/z
+            architectural-model angle — mutually exclusive with the scripted flights below, which
+            lerp a perspective camera's position/FOV framing (meaningless for an ortho camera's
+            zoom-based framing instead). */}
+        {isometric ? (
+          <OrthographicCamera makeDefault position={ISO_CAMERA_POSITION} zoom={ISO_ZOOM} near={0.1} far={200} />
+        ) : (
+          <PerspectiveCamera makeDefault position={INITIAL_CAMERA_POSITION} fov={42} />
+        )}
         {/* Kept permanently mounted (never unmounted/reconstructed) so its internal target/spherical
             state survives across flights; only `enabled` toggles. Its own per-frame `.update()` call
             is skipped entirely while disabled — see the drei source — so it never fights the scripted
             path for control of the camera while a flight is playing. */}
-        <OrbitControls ref={orbitRef} makeDefault enabled={!flight} minDistance={4} maxDistance={40} target={FREE_ORBIT_TARGET} />
+        <OrbitControls
+          ref={orbitRef}
+          makeDefault
+          enabled={!flight}
+          minDistance={4}
+          maxDistance={40}
+          minZoom={8}
+          maxZoom={60}
+          target={FREE_ORBIT_TARGET}
+        />
         {flight && (
           <CinematicCameraRig waypoints={flight.waypoints} duration={flight.duration} playing onProgress={handleFlightProgress} onFinished={handleFlightFinished} />
         )}
@@ -1244,7 +1290,10 @@ export function TwinScene({
                 showroomActive={layers.showroom}
                 onToggleShowroom={() => setLayers({ ...layers, showroom: !layers.showroom })}
                 onSelectView={handleSelectView}
-                viewDisabled={!!flight || !representativeUnitsExist}
+                viewDisabled={!!flight || !representativeUnitsExist || isometric}
+                isometric={isometric}
+                onToggleIsometric={() => setIsometric((v) => !v)}
+                flightActive={!!flight}
                 isPlaying={flight?.kind === "promo"}
                 progress={progress}
                 recordingLabel={recordingLabel}

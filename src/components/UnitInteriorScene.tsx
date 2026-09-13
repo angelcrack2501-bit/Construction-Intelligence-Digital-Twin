@@ -366,7 +366,12 @@ export function UnitInteriorScene({
   }
 
   return (
-    <Canvas ref={canvasRef} frameloop="always" camera={{ position: [15, 16, 15], fov: 45 }}>
+    <Canvas
+      ref={canvasRef}
+      frameloop="always"
+      camera={{ position: [15, 16, 15], fov: 45 }}
+      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
+    >
       <color attach="background" args={[rig.background]} />
       <InteriorContents
         rooms={rooms}
