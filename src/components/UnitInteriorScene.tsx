@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Text, ContactShadows, useCursor } from "@react-three/drei";
+import { OrbitControls, Text, ContactShadows, useCursor, useTexture, useGLTF } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useTwinSelect } from "./use-twin-select";
 import type { RoomView, RoomType } from "@/lib/twin/rooms";
@@ -44,6 +44,24 @@ const ROOM_LABELS: Record<RoomType, string> = {
   BATHROOM: "Bathroom",
 };
 
+/** Clones [diffuse, normal, roughness] textures from useTexture (which caches/shares by URL) into independent instances tuned with this scene's own tiling and color space. */
+function configureTiledTexture(
+  [diffuse, normal, roughness]: THREE.Texture[],
+  repeatX: number,
+  repeatY: number
+): { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture } {
+  const map = diffuse.clone();
+  const normalMap = normal.clone();
+  const roughnessMap = roughness.clone();
+  for (const t of [map, normalMap, roughnessMap]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX, repeatY);
+    t.needsUpdate = true;
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, normalMap, roughnessMap };
+}
+
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
@@ -52,7 +70,12 @@ function easeOutCubic(t: number): number {
 function CameraDollyIn({ onDone }: { onDone: () => void }) {
   const { camera } = useThree();
   const start = useRef(new THREE.Vector3(15, 16, 15));
-  const end = useRef(new THREE.Vector3(6, 6.5, 6.5));
+  // Resting angle: x === z gives an exact 45° azimuth around the target, and the
+  // raised y produces the elevated "Dollhouse" look-down — a perspective-camera
+  // substitute for a literal orthographic swap (kept consistent with the exterior
+  // scene's OrthographicCamera decision: swapping cameras here would break this
+  // lerp-based dolly-in and the cinematic flight, which only animate a perspective camera).
+  const end = useRef(new THREE.Vector3(6.5, 8, 6.5));
   const t = useRef(0);
   const finished = useRef(false);
   useFrame((_, delta) => {
@@ -74,17 +97,31 @@ function Wall({
   color,
   roughness = 0.9,
   metalness = 0,
+  map,
+  normalMap,
+  roughnessMap,
 }: {
   position: [number, number, number];
   size: [number, number, number];
   color: string;
   roughness?: number;
   metalness?: number;
+  /** Real PBR plastered-wall maps (see public/textures/ATTRIBUTION.md) — three.js multiplies `map` by `color`, so the Live Material Switcher's wall-color tint keeps working on top of the texture. */
+  map?: THREE.Texture;
+  normalMap?: THREE.Texture;
+  roughnessMap?: THREE.Texture;
 }) {
   return (
-    <mesh position={position}>
+    <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
+      <meshStandardMaterial
+        color={color}
+        roughness={roughness}
+        metalness={metalness}
+        map={map}
+        normalMap={normalMap}
+        roughnessMap={roughnessMap}
+      />
     </mesh>
   );
 }
@@ -122,10 +159,63 @@ function Furniture({
   metalness?: number;
 }) {
   return (
-    <mesh position={position}>
+    <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={size} />
       <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
+  );
+}
+
+const SOFA_MODEL_URL = "/models/pbr-showcase-sofa.glb";
+useGLTF.preload(SOFA_MODEL_URL);
+
+/**
+ * The one real furniture asset in this scene (same CC-BY-4.0 sofa .glb shown
+ * in PbrShowcaseViewer — see public/models/ATTRIBUTION.md), replacing the
+ * living room's sofa box. Its native scale/pivot are unknown, so instead of a
+ * guessed hardcoded scale, this normalizes the loaded mesh at runtime: measure
+ * its bounding box, uniformly scale to a target real-world width, then shift it
+ * so it rests on y=0 and is centered on its own footprint before the outer
+ * <group> places it in the room. Every other piece (table, bed, cabinetry,
+ * fixtures) stays a procedural box — no other CC0/CC-BY apartment-furniture
+ * asset was found with a usable license (see prior Sponza/DamagedHelmet
+ * rejections), and that limitation is disclosed rather than faked.
+ */
+function SofaModel({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  const { scene } = useGLTF(SOFA_MODEL_URL);
+  const prepared = useMemo(() => {
+    const clone = scene.clone(true);
+    // A freshly cloned object isn't part of any rendered scene graph yet, so its
+    // (and its children's) matrixWorld is still the default identity — Box3.setFromObject
+    // reads matrixWorld, so without this forced update the measured bounds (and every
+    // scale/offset computed from them below) would be wrong.
+    clone.updateMatrixWorld(true);
+    const rawBox = new THREE.Box3().setFromObject(clone);
+    const rawSize = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    const targetWidth = 2.1;
+    const scale = rawSize.x > 0.001 ? targetWidth / rawSize.x : 1;
+    clone.scale.setScalar(scale);
+    clone.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3().setFromObject(clone);
+    const center = new THREE.Vector3();
+    scaledBox.getCenter(center);
+    clone.position.x -= center.x;
+    clone.position.z -= center.z;
+    clone.position.y -= scaledBox.min.y;
+    clone.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [scene]);
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <primitive object={prepared} />
+    </group>
   );
 }
 
@@ -135,12 +225,19 @@ function RoomFloor({
   finish,
   selected,
   onClick,
+  map,
+  normalMap,
+  roughnessMap,
 }: {
   type: RoomType;
   room?: RoomView;
   finish: FinishSelection;
   selected: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
+  /** Real PBR parquet maps, passed only when finish.floorType === "Laminate Wood" — Porcelain Tile/Ceramic keep their flat-color + PBR-parameter treatment (no matching real texture was sourced for those two finishes). */
+  map?: THREE.Texture;
+  normalMap?: THREE.Texture;
+  roughnessMap?: THREE.Texture;
 }) {
   const [cx, cz] = ROOM_CENTERS[type];
   const floorProps = FLOOR_MATERIAL_PROPS[finish.floorType];
@@ -150,6 +247,7 @@ function RoomFloor({
     <group>
       <mesh
         position={[cx, 0.01, cz]}
+        receiveShadow
         onClick={onClick}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -167,6 +265,9 @@ function RoomFloor({
           emissiveIntensity={selected ? 0.5 : hovered ? 0.35 : 0}
           roughness={floorProps.roughness}
           metalness={floorProps.metalness}
+          map={map}
+          normalMap={normalMap}
+          roughnessMap={roughnessMap}
         />
       </mesh>
       <Text position={[cx, 0.05, cz - 1.6]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.32} color="#334155" anchorX="center">
@@ -190,7 +291,7 @@ function FurnitureForRoom({
     case "LIVING_ROOM":
       return (
         <>
-          <Furniture position={[-2, 0.25, 3.2]} size={[2.2, 0.5, 0.8]} color="#64748b" />
+          <SofaModel position={[-2, 0, 3.2]} rotationY={Math.PI} />
           <Furniture position={[-2, 0.2, 2]} size={[0.8, 0.4, 0.5]} color="#c4a577" />
         </>
       );
@@ -250,6 +351,35 @@ function InteriorContents({
   const cabinetryProps = CABINETRY_MATERIAL_PROPS[finish.cabinetryFinish];
   const rig = LIGHTING_RIGS[lightingMood];
 
+  // Real CC0 PBR maps (public/textures/ATTRIBUTION.md). Plaster applies to every wall,
+  // tinted by the Live Material Switcher's chosen color (three.js multiplies map × color).
+  // Parquet applies only when the finish is "Laminate Wood" — Porcelain Tile/Ceramic keep
+  // their existing flat-color + PBR-parameter treatment (no matching real texture sourced).
+  const rawWallTextures = useTexture([
+    "/textures/wall/plaster_diff.jpg",
+    "/textures/wall/plaster_normal.jpg",
+    "/textures/wall/plaster_rough.jpg",
+  ]);
+  const rawFloorTextures = useTexture([
+    "/textures/floor/parquet_diff.jpg",
+    "/textures/floor/parquet_normal.jpg",
+    "/textures/floor/parquet_rough.jpg",
+  ]);
+  // useTexture's returned Texture objects are shared/cached by URL, so their properties
+  // must not be mutated directly (would leak repeat/colorSpace changes to any other
+  // consumer of the same cached texture). Cloning gives this scene its own independent
+  // Texture instances to tune tiling and color space on.
+  const { map: plasterMap, normalMap: plasterNormal, roughnessMap: plasterRough } = useMemo(
+    () => configureTiledTexture(rawWallTextures, 3, 1.2),
+    [rawWallTextures]
+  );
+  const { map: parquetMap, normalMap: parquetNormal, roughnessMap: parquetRough } = useMemo(
+    () => configureTiledTexture(rawFloorTextures, 2.5, 2.5),
+    [rawFloorTextures]
+  );
+  const isLaminateWood = finish.floorType === "Laminate Wood";
+  const floorTextureProps = isLaminateWood ? { map: parquetMap, normalMap: parquetNormal, roughnessMap: parquetRough } : {};
+
   function stop(e: ThreeEvent<MouseEvent>) {
     e.stopPropagation();
   }
@@ -261,36 +391,56 @@ function InteriorContents({
         <CinematicCameraRig waypoints={INTERIOR_PROMO_WAYPOINTS} duration={10} playing onProgress={onCinematicProgress} onFinished={onCinematicFinished} />
       )}
       <ambientLight intensity={rig.ambientIntensity} color={rig.ambientColor} />
-      <directionalLight position={[6, 10, 4]} intensity={rig.sunIntensity} color={rig.sunColor} />
+      <directionalLight
+        position={[6, 10, 4]}
+        intensity={rig.sunIntensity}
+        color={rig.sunColor}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-6}
+        shadow-camera-right={6}
+        shadow-camera-top={6}
+        shadow-camera-bottom={-6}
+        shadow-camera-near={0.5}
+        shadow-camera-far={20}
+      />
       <SceneEnvironment />
       {showroom && <InteriorPerson position={[-1.1, 0, 2.6]} />}
 
+      {/* Warm accent lights per room — the "luces cálidas de acento" the commercial-render
+          brief asks for, kept shadow-less (only the directional sun casts shadows) to avoid
+          stacking multiple real-time shadow maps for a marginal visual gain. */}
+      {(Object.keys(ROOM_CENTERS) as RoomType[]).map((type) => {
+        const [ax, az] = ROOM_CENTERS[type];
+        return <pointLight key={`accent-${type}`} position={[ax, 2.1, az]} color="#ffd7a0" intensity={0.9} distance={4.5} decay={2} />;
+      })}
+
       {/* Perimeter walls — each recedes outward along its own facing direction when exploded */}
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE]}>
-        <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
+        <Wall position={[0, WALL_HEIGHT / 2, -4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE]}>
-        <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
+        <Wall position={[0, WALL_HEIGHT / 2, 4]} size={[8, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE, 0, 0]}>
-        <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} />
+        <Wall position={[-4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE, 0, 0]}>
-        <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} />
+        <Wall position={[4, WALL_HEIGHT / 2, 0]} size={[WALL_THICKNESS, WALL_HEIGHT, 8]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
 
       {/* Internal partitions with a central hallway gap — same radial-outward treatment */}
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, WALL_EXPLODE * 0.7]}>
-        <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} />
+        <Wall position={[0, WALL_HEIGHT / 2, 2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[0, 0, -WALL_EXPLODE * 0.7]}>
-        <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} />
+        <Wall position={[0, WALL_HEIGHT / 2, -2.5]} size={[WALL_THICKNESS, WALL_HEIGHT, 3]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[WALL_EXPLODE * 0.7, 0, 0]}>
-        <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
+        <Wall position={[2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
       <ExplodingGroup factorRef={explodeFactorRef} direction={[-WALL_EXPLODE * 0.7, 0, 0]}>
-        <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} />
+        <Wall position={[-2.5, WALL_HEIGHT / 2, 0]} size={[3, WALL_HEIGHT, WALL_THICKNESS]} color={wallColor} {...wallProps} map={plasterMap} normalMap={plasterNormal} roughnessMap={plasterRough} />
       </ExplodingGroup>
 
       {(Object.keys(ROOM_CENTERS) as RoomType[]).map((type) => {
@@ -309,6 +459,7 @@ function InteriorContents({
                 const room = roomsByType.get(type);
                 if (room) select({ room: room.id });
               }}
+              {...floorTextureProps}
             />
             <ExplodingGroup factorRef={explodeFactorRef} direction={furnitureDir}>
               <FurnitureForRoom type={type} cabinetryColor={cabinetryColor} cabinetryProps={cabinetryProps} />
@@ -317,7 +468,7 @@ function InteriorContents({
         );
       })}
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[9, 9]} />
         <meshStandardMaterial color="#d4d4d8" roughness={0.9} />
       </mesh>
@@ -385,6 +536,7 @@ export function UnitInteriorScene({
       ref={canvasRef}
       frameloop="always"
       camera={{ position: [15, 16, 15], fov: 45 }}
+      shadows="soft"
       gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
     >
       <color attach="background" args={[rig.background]} />
