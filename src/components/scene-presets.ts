@@ -58,3 +58,24 @@ export const TYPOLOGIES = [
   { id: "C", label: "Tipología C — 3 Habitaciones / Familiar" },
 ] as const;
 export type TypologyId = (typeof TYPOLOGIES)[number]["id"];
+
+export type CinematicView = "facade" | "pool" | "interior";
+export type MepLayerName = "structure" | "electrical" | "hydro";
+
+/**
+ * A structured, machine-actionable instruction the AI Copilot Bridge can emit
+ * alongside its natural-language answer — e.g. "put dark wood floors, sunset
+ * light, and take me to the pool" becomes three of these. The copilot parses
+ * commands with the same deterministic keyword matching as its Q&A intents
+ * (see askProject in copilot.ts) — it is not an LLM interpreting arbitrary
+ * phrasing, just a wider vocabulary of recognized instructions.
+ */
+export type SceneAction =
+  | { kind: "floor"; value: import("@/lib/twin/finish-selection").FloorType }
+  | { kind: "wall"; value: import("@/lib/twin/finish-selection").WallColor }
+  | { kind: "cabinetry"; value: import("@/lib/twin/finish-selection").CabinetryFinish }
+  | { kind: "lighting"; value: LightingMood }
+  | { kind: "view"; value: CinematicView }
+  | { kind: "layer"; layer: MepLayerName; enabled: boolean }
+  | { kind: "xray"; enabled: boolean }
+  | { kind: "showroom"; enabled: boolean };

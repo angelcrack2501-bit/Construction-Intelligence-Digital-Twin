@@ -10,9 +10,12 @@ import { saveFinishSelectionAction } from "@/app/projects/[projectId]/twin/actio
 import { useExplodedView } from "./useExplodedView";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
 import { ControlSidebar, SidebarSection } from "./ControlSidebar";
-import { LIGHTING_MOODS, type LightingMood } from "./scene-presets";
+import { LIGHTING_MOODS, type LightingMood, type SceneAction } from "./scene-presets";
+import { AI3DBridge } from "./AI3DBridge";
 
 export function UnitInteriorView({
+  projectId,
+  month,
   unitId,
   unitName,
   rooms,
@@ -21,6 +24,8 @@ export function UnitInteriorView({
   showroomActive,
   onToggleShowroom,
 }: {
+  projectId: string;
+  month: number;
   unitId: string;
   unitName: string;
   rooms: RoomView[];
@@ -79,6 +84,29 @@ export function UnitInteriorView({
     setCinematic((c) => (c.playing ? { ...c, progress: t } : c));
   }
 
+  /** Applies AI Copilot Bridge actions to this unit's own local state. "view" actions are filtered out upstream (AI3DBridge, mode="interior") since this canvas can't fly to the site's facade/pool. */
+  function handleAIActions(actions: SceneAction[]) {
+    for (const action of actions) {
+      switch (action.kind) {
+        case "floor":
+          updateFinish({ floorType: action.value });
+          break;
+        case "wall":
+          updateFinish({ wallColor: action.value });
+          break;
+        case "cabinetry":
+          updateFinish({ cabinetryFinish: action.value });
+          break;
+        case "lighting":
+          setLightingMood(action.value);
+          break;
+        case "showroom":
+          if (action.enabled !== showroomActive) onToggleShowroom();
+          break;
+      }
+    }
+  }
+
   return (
     <>
       <UnitInteriorScene
@@ -108,6 +136,9 @@ export function UnitInteriorView({
       <ControlSidebar
         comercial={
           <>
+            <SidebarSection title="AI Copilot Bridge">
+              <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="interior" />
+            </SidebarSection>
             <SidebarSection title="Personalización de Acabados en Vivo">
               <div className="flex items-center justify-between">
                 {saving && <span className="text-[10px] text-amber-500">Guardando…</span>}

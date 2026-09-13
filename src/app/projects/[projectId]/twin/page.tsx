@@ -51,6 +51,7 @@ export default async function TwinPage({ params, searchParams }: { params: Promi
       <div className="flex flex-1 overflow-hidden">
         <div className="relative flex-1">
           <TwinScene
+            projectId={projectId}
             towers={twinModels}
             mepSegmentsByTower={mepSegmentsByTower}
             month={month}

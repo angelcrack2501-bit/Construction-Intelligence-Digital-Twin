@@ -13,6 +13,8 @@ import { getFindings } from "./findings";
 import { simulateTowerDelay } from "./simulation";
 import { extractTowerNumber } from "./document-extractor";
 import { formatCents } from "./format";
+import { parseSceneCommand } from "./scene-command-parser";
+import type { SceneAction } from "@/components/scene-presets";
 
 export interface CopilotAnswer {
   answer: string;
@@ -20,13 +22,30 @@ export interface CopilotAnswer {
   source: string | null;
   relatedTowerId?: string;
   matchedIntent: string;
+  /** Structured 3D-scene instructions the AI Copilot Bridge should apply — present only when the question was recognized as a scene-control command, not a data question. */
+  sceneActions?: SceneAction[];
 }
 
 const SUPPORTED_TOPICS =
-  "I can answer questions about: overall project progress, a specific tower's status, delayed activities, critical materials, and \"what if Tower X is delayed N days\" simulations.";
+  "I can answer questions about: overall project progress, a specific tower's status, delayed activities, critical materials, and \"what if Tower X is delayed N days\" simulations. I can also control the 3D viewer — finishes, lighting, camera views, and MEP layers.";
 
 export async function askProject(projectId: string, question: string, month: number): Promise<CopilotAnswer> {
   const q = question.toLowerCase();
+
+  // --- Scene-control command (checked first — distinct vocabulary from the
+  // data-question intents below, e.g. "dark wood floor", "sunset light",
+  // "take me to the pool"). Multiple actions can be recognized in one
+  // sentence; see scene-command-parser.ts for the exact keyword matching. ---
+  const sceneCommand = parseSceneCommand(question);
+  if (sceneCommand) {
+    return {
+      answer: `Done — ${sceneCommand.describedActions.join(", ")}.`,
+      evidence: null,
+      source: "AI Copilot Bridge — rule-based command parser, not an LLM",
+      matchedIntent: "SCENE_ACTION",
+      sceneActions: sceneCommand.actions,
+    };
+  }
 
   // --- What-if simulation (most specific — check first) -----------------
   const whatIfMatch = /(what happens if|simulate|simula|que pasa si)/i.test(q);

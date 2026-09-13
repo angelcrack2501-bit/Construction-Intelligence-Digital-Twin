@@ -16,8 +16,9 @@ import { useExplodedView, useExplodeOffset } from "./useExplodedView";
 import { CinematicCameraRig, type CameraWaypoint } from "./useCinematicPath";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
 import { ControlSidebar, SidebarSection } from "./ControlSidebar";
+import { AI3DBridge } from "./AI3DBridge";
 import { SceneEnvironment } from "./SceneEnvironment";
-import { LIGHTING_MOODS, LIGHTING_RIGS, TYPOLOGIES, type LightingMood, type TypologyId } from "./scene-presets";
+import { LIGHTING_MOODS, LIGHTING_RIGS, TYPOLOGIES, type LightingMood, type TypologyId, type SceneAction } from "./scene-presets";
 
 const FLOOR_HEIGHT = 0.5;
 const CELL_SIZE = 0.7;
@@ -136,15 +137,18 @@ function ConstructionVolume({
       </mesh>
       {isCompleted && (
         <>
-          {/* Reflective glass window */}
+          {/* Real PBR glass — transmission + ior refract the environment map behind it instead of just tinting a flat color, so windows actually pick up the sky/facade around them. */}
           <mesh position={[position[0], position[1] + args[1] * 0.12, position[2] + args[2] / 2 + 0.005]}>
             <planeGeometry args={[args[0] * 0.55, args[1] * 0.4]} />
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               color={WINDOW_COLOR}
               emissive={WINDOW_COLOR}
-              emissiveIntensity={0.15}
-              roughness={0.05}
-              metalness={0.9}
+              emissiveIntensity={0.1}
+              roughness={0.04}
+              metalness={0}
+              transmission={xray ? 0 : 0.85}
+              thickness={0.05}
+              ior={1.5}
               transparent
               opacity={xray ? 0.15 : 0.65}
               depthWrite={!xray}
@@ -963,6 +967,7 @@ interface Flight {
 }
 
 export function TwinScene({
+  projectId,
   towers,
   mepSegmentsByTower,
   month,
@@ -973,6 +978,7 @@ export function TwinScene({
   selectedRoomId,
   unitInterior,
 }: {
+  projectId: string;
   towers: TwinTowerModel[];
   mepSegmentsByTower: Record<string, MepSegmentView[]>;
   month: number;
@@ -1079,10 +1085,36 @@ export function TwinScene({
 
   const representativeUnitsExist = findRepresentativeUnits(towers, 1).length > 0;
 
+  /** Applies structured actions from the AI Copilot Bridge to this scene's own local state — the same setters the manual sidebar controls use. Floor/wall/cabinetry actions are filtered out upstream (AI3DBridge, mode="exterior") since there's no single unit's finish selection to change here. */
+  function handleAIActions(actions: SceneAction[]) {
+    for (const action of actions) {
+      switch (action.kind) {
+        case "lighting":
+          setLightingMood(action.value);
+          break;
+        case "view":
+          if (action.value === "facade" || action.value === "pool") handleSelectView(action.value);
+          else handleSelectTypology("B");
+          break;
+        case "layer":
+          setLayers((l) => ({ ...l, [action.layer]: action.enabled }));
+          break;
+        case "xray":
+          setLayers((l) => ({ ...l, xray: action.enabled }));
+          break;
+        case "showroom":
+          setLayers((l) => ({ ...l, showroom: action.enabled }));
+          break;
+      }
+    }
+  }
+
   if (unitInterior) {
     return (
       <UnitInteriorView
         key={unitInterior.unitId}
+        projectId={projectId}
+        month={month}
         unitId={unitInterior.unitId}
         unitName={unitInterior.unitName}
         rooms={unitInterior.rooms}
@@ -1201,20 +1233,25 @@ export function TwinScene({
       {!siteOnly && (
         <ControlSidebar
           comercial={
-            <CommercialTab
-              onSelectTypology={handleSelectTypology}
-              lightingMood={lightingMood}
-              onLightingChange={setLightingMood}
-              showroomActive={layers.showroom}
-              onToggleShowroom={() => setLayers({ ...layers, showroom: !layers.showroom })}
-              onSelectView={handleSelectView}
-              viewDisabled={!!flight || !representativeUnitsExist}
-              isPlaying={flight?.kind === "promo"}
-              progress={progress}
-              recordingLabel={recordingLabel}
-              onStartRecording={handleStartRecording}
-              onCancelRecording={handleCancelRecording}
-            />
+            <>
+              <SidebarSection title="AI Copilot Bridge">
+                <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="exterior" />
+              </SidebarSection>
+              <CommercialTab
+                onSelectTypology={handleSelectTypology}
+                lightingMood={lightingMood}
+                onLightingChange={setLightingMood}
+                showroomActive={layers.showroom}
+                onToggleShowroom={() => setLayers({ ...layers, showroom: !layers.showroom })}
+                onSelectView={handleSelectView}
+                viewDisabled={!!flight || !representativeUnitsExist}
+                isPlaying={flight?.kind === "promo"}
+                progress={progress}
+                recordingLabel={recordingLabel}
+                onStartRecording={handleStartRecording}
+                onCancelRecording={handleCancelRecording}
+              />
+            </>
           }
           ingenieria={
             <EngineeringTab

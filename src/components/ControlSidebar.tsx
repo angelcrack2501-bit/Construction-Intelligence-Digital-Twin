@@ -13,7 +13,9 @@ export type SidebarTab = "comercial" | "ingenieria";
  * surface (and the collapse handle) opt back in with `pointer-events-auto`.
  */
 export function ControlSidebar({ comercial, ingenieria }: { comercial: ReactNode; ingenieria: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
+  // Collapsed by default so the 3D canvas starts at full width — the sales/engineering
+  // controls are one click away via the tab handle, not competing with the model for space.
+  const [collapsed, setCollapsed] = useState(true);
   const [tab, setTab] = useState<SidebarTab>("comercial");
 
   return (

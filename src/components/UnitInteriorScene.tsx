@@ -4,6 +4,7 @@ import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, Text, ContactShadows } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useTwinSelect } from "./use-twin-select";
 import type { RoomView, RoomType } from "@/lib/twin/rooms";
 import type { FinishSelection } from "@/lib/twin/finish-selection";
@@ -23,6 +24,8 @@ import { LIGHTING_RIGS, type LightingMood } from "./scene-presets";
 
 const SELECTED_TINT = "#f59e0b";
 const WALL_HEIGHT = 2.4;
+/** Stable array reference (module scope) for OrbitControls' free-roam target — same fix as the exterior scene's INITIAL_CAMERA_POSITION: a fresh array literal every render can make drei re-apply the prop unnecessarily. */
+const FREE_ORBIT_TARGET: [number, number, number] = [0, 0.8, 0];
 const WALL_THICKNESS = 0.1;
 
 const ROOM_CENTERS: Record<RoomType, [number, number]> = {
@@ -346,7 +349,21 @@ export function UnitInteriorScene({
   canvasRef: RefObject<HTMLCanvasElement | null>;
 }) {
   const [controlsEnabled, setControlsEnabled] = useState(false);
+  const orbitRef = useRef<OrbitControlsImpl | null>(null);
   const rig = LIGHTING_RIGS[lightingMood];
+
+  function handleCinematicFinished() {
+    // Same fix as the exterior scene: OrbitControls stays mounted through the flight (only
+    // `enabled` toggles) so its internal target survives, then gets explicitly re-synced to
+    // the rig's actual final aim point — otherwise the next orbit update snaps the camera
+    // back toward the fixed free-roam target instead of where the cinematic shot ended.
+    const lastLookAt = INTERIOR_PROMO_WAYPOINTS[INTERIOR_PROMO_WAYPOINTS.length - 1].lookAt;
+    if (orbitRef.current) {
+      orbitRef.current.target.set(...lastLookAt);
+      orbitRef.current.update();
+    }
+    onCinematicFinished();
+  }
 
   return (
     <Canvas ref={canvasRef} frameloop="always" camera={{ position: [15, 16, 15], fov: 45 }}>
@@ -360,12 +377,16 @@ export function UnitInteriorScene({
         explodeFactorRef={explodeFactorRef}
         cinematicPlaying={cinematicPlaying}
         onCinematicProgress={onCinematicProgress}
-        onCinematicFinished={onCinematicFinished}
+        onCinematicFinished={handleCinematicFinished}
         onAnimationDone={() => setControlsEnabled(true)}
       />
       <ContactShadows position={[0, 0.001, 0]} opacity={0.3} scale={9} blur={1.6} far={2} />
-      {/* Unmounted (not just disabled) while the cinematic path plays, for the same reason as the exterior scene — OrbitControls would otherwise fight the scripted path every frame. */}
-      {controlsEnabled && !cinematicPlaying && <OrbitControls makeDefault minDistance={3} maxDistance={16} target={[0, 0.8, 0]} maxPolarAngle={Math.PI / 2.1} />}
+      {/* Mounted once the dolly-in finishes, and kept mounted from then on (only `enabled`
+          toggles) — never torn down around a cinematic flight, so its internal target state
+          survives and doesn't need to be rediscovered from scratch every time. */}
+      {controlsEnabled && (
+        <OrbitControls ref={orbitRef} makeDefault enabled={!cinematicPlaying} minDistance={3} maxDistance={16} target={FREE_ORBIT_TARGET} maxPolarAngle={Math.PI / 2.1} />
+      )}
     </Canvas>
   );
 }
