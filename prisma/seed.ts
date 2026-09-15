@@ -23,6 +23,7 @@ import {
 import { extractDocument } from "../src/lib/twin/document-extractor";
 import { TOTAL_MONTHS } from "../src/lib/twin/types";
 import { ROOM_DEFS } from "../src/lib/twin/rooms";
+import { requireId } from "../src/lib/db-safety";
 
 const prisma = new PrismaClient();
 
@@ -64,7 +65,18 @@ async function main() {
   console.log(`Clearing existing "${PROJECT_NAME}" data...`);
   const existing = await prisma.project.findFirst({ where: { name: PROJECT_NAME } });
   if (existing) {
-    const projectId = existing.id;
+    // Provably always a defined string here (existing.id), but this
+    // deleteMany chain is exactly the destructive-multi-row-filter shape
+    // that caused the Sept 2026 data-loss incident (see src/lib/db-safety.ts)
+    // — guarding it explicitly costs nothing and documents the intent.
+    const projectId = requireId(existing.id, "existing.id");
+    // Design/Scenario (added after this cleanup block was first written —
+    // exactly the kind of drift Fase 4.5's audit exists to catch) also carry
+    // a projectId FK with no cascade delete; omitting them here is what made
+    // `npm run db:seed` non-idempotent as soon as a Design Studio session
+    // left an approved design in the demo project.
+    await prisma.design.deleteMany({ where: { projectId } });
+    await prisma.scenario.deleteMany({ where: { projectId } });
     await prisma.document.deleteMany({ where: { projectId } });
     await prisma.incident.deleteMany({ where: { projectId } });
     await prisma.costLine.deleteMany({ where: { projectId } });

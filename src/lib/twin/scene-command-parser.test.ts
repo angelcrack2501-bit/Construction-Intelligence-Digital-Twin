@@ -50,4 +50,15 @@ describe("parseSceneCommand", () => {
     expect(result!.actions).toContainEqual({ kind: "view", value: "facade" });
     expect(result!.actions).toContainEqual({ kind: "xray", enabled: true });
   });
+
+  it("recognizes a room-selection command gated on both a select verb and a resolvable room reference", () => {
+    expect(parseSceneCommand("muéstrame la habitación principal")!.actions).toContainEqual({ kind: "select-room", room: "BEDROOM" });
+    expect(parseSceneCommand("resalta la cocina")!.actions).toContainEqual({ kind: "select-room", room: "KITCHEN" });
+  });
+
+  it("does not emit select-room for a material command that merely mentions a room name in passing", () => {
+    // "cocina" appears here only as the cabinetry match's anchor word — no select verb precedes it, so this must stay a pure cabinetry command.
+    const result = parseSceneCommand("cocina blanca brillante");
+    expect(result!.actions.some((a) => a.kind === "select-room")).toBe(false);
+  });
 });

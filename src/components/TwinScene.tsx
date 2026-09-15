@@ -1,10 +1,11 @@
 "use client";
 
-import { memo, useRef, useState, type RefObject } from "react";
+import { memo, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera, OrthographicCamera, ContactShadows, Text, useCursor } from "@react-three/drei";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { Canvas, useLoader, type ThreeEvent } from "@react-three/fiber";
+import { OrbitControls, PerspectiveCamera, OrthographicCamera, ContactShadows, Text, useCursor, useGLTF } from "@react-three/drei";
+import { EffectComposer, Bloom } from "@react-three/postprocessing";
+import { OBJLoader, FBXLoader, type OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { TwinTowerModel, TwinFloorModel } from "@/lib/twin/queries";
 import type { MepSegmentView } from "@/lib/twin/mep";
 import type { RoomView } from "@/lib/twin/rooms";
@@ -166,23 +167,57 @@ function ConstructionVolume({
       </mesh>
       {isCompleted && (
         <>
-          {/* Real PBR glass — transmission + ior refract the environment map behind it instead of just tinting a flat color, so windows actually pick up the sky/facade around them. */}
-          <mesh position={[position[0], position[1] + args[1] * 0.12, position[2] + args[2] / 2 + 0.005]}>
-            <planeGeometry args={[args[0] * 0.55, args[1] * 0.4]} />
-            <meshPhysicalMaterial
-              color={WINDOW_COLOR}
-              emissive={WINDOW_COLOR}
-              emissiveIntensity={0.1}
-              roughness={0.04}
-              metalness={0}
-              transmission={xray ? 0 : 0.85}
-              thickness={0.05}
-              ior={1.5}
-              transparent
-              opacity={xray ? 0.15 : 0.65}
-              depthWrite={!xray}
-            />
-          </mesh>
+          {/* Real curtain-wall grid — a 2x3 array of individually-framed glass panes (real PBR
+              transmission + ior, so each pane genuinely refracts the environment behind it)
+              divided by dark aluminum mullions, instead of one big undivided window plane. This
+              is the single biggest reason the old facade read as a colored box instead of a real
+              building: a real curtain wall is never one uncut sheet of glass. */}
+          <group position={[position[0], position[1] + args[1] * 0.12, position[2] + args[2] / 2 + 0.005]}>
+            {(() => {
+              const cols = 2;
+              const rows = 3;
+              const gridW = args[0] * 0.6;
+              const gridH = args[1] * 0.48;
+              const paneGap = 0.012;
+              const paneW = (gridW - (cols - 1) * paneGap) / cols;
+              const paneH = (gridH - (rows - 1) * paneGap) / rows;
+              const panes: ReactNode[] = [];
+              for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                  const px = -gridW / 2 + paneW / 2 + c * (paneW + paneGap);
+                  const py = gridH / 2 - paneH / 2 - r * (paneH + paneGap);
+                  panes.push(
+                    <mesh key={`${r}-${c}`} position={[px, py, 0]}>
+                      <planeGeometry args={[paneW, paneH]} />
+                      <meshPhysicalMaterial
+                        color={WINDOW_COLOR}
+                        emissive={WINDOW_COLOR}
+                        emissiveIntensity={0.1}
+                        roughness={0.04}
+                        metalness={0}
+                        transmission={xray ? 0 : 0.85}
+                        thickness={0.05}
+                        ior={1.5}
+                        transparent
+                        opacity={xray ? 0.15 : 0.65}
+                        depthWrite={!xray}
+                      />
+                    </mesh>
+                  );
+                }
+              }
+              return (
+                <>
+                  {panes}
+                  {/* Aluminum mullion frame around the whole grid — a thin dark border reads as a real frame edge. */}
+                  <mesh position={[0, 0, -0.002]}>
+                    <planeGeometry args={[gridW + 0.03, gridH + 0.03]} />
+                    <meshStandardMaterial color={RAILING_COLOR} roughness={0.35} metalness={0.7} transparent={xray} opacity={xray ? 0.12 : 1} depthWrite={!xray} />
+                  </mesh>
+                </>
+              );
+            })()}
+          </group>
           {/* Balcony slab + metal railing */}
           <mesh position={[position[0], position[1] - args[1] * 0.32, position[2] + args[2] / 2 + 0.09]}>
             <boxGeometry args={[args[0] * 0.8, 0.04, 0.16]} />
@@ -617,6 +652,75 @@ function FloorGroup({
   );
 }
 
+/**
+ * Scales and centers an arbitrary imported model (the architect's own
+ * export, at whatever real-world scale/origin it was authored in) so its
+ * height matches this tower's abstract height and it sits on the ground —
+ * mutates the loaded object's own transform directly rather than wrapping
+ * it, since `<primitive object={object}>` just renders whatever transform
+ * the object currently has.
+ */
+function useAutoFitToHeight(object: THREE.Object3D, targetHeight: number) {
+  useEffect(() => {
+    const box = new THREE.Box3().setFromObject(object);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    // Clamped, not just guarded against zero: a real architect export's Y-extent should be
+    // sane, but a stray/degenerate file (near-zero height, or one authored in an unexpected
+    // unit system) could otherwise produce a runaway scale. Clamping trades perfect height
+    // matching for "never renders absurdly", the right tradeoff for a file we don't control
+    // the authoring of.
+    const rawScale = size.y > 0.0001 ? targetHeight / size.y : 1;
+    const scale = Number.isFinite(rawScale) ? Math.min(Math.max(rawScale, 0.02), 50) : 1;
+    object.scale.setScalar(scale);
+    object.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+  }, [object, targetHeight]);
+}
+
+function GltfDesignBody({ url, targetHeight }: { url: string; targetHeight: number }) {
+  const { scene } = useGLTF(url);
+  useAutoFitToHeight(scene, targetHeight);
+  return <primitive object={scene} />;
+}
+function ObjDesignBody({ url, targetHeight }: { url: string; targetHeight: number }) {
+  const obj = useLoader(OBJLoader, url);
+  useAutoFitToHeight(obj, targetHeight);
+  return <primitive object={obj} />;
+}
+function FbxDesignBody({ url, targetHeight }: { url: string; targetHeight: number }) {
+  const obj = useLoader(FBXLoader, url);
+  useAutoFitToHeight(obj, targetHeight);
+  return <primitive object={obj} />;
+}
+
+/**
+ * The real, uploaded architect design (or a processed drone/photogrammetry
+ * mesh) for a tower — an actual GLB/OBJ/FBX file a person handed us,
+ * rendered alongside the abstract progress-tracking tower rather than
+ * replacing it, so this stays additive: turning it on never costs the
+ * construction-progress view anything. Auto-fit handles the fact that a
+ * real export can be at any scale/origin; we can't assume it was authored
+ * in this scene's abstract unit system.
+ */
+function RealDesignModel({ url, extension, targetHeight, position, label }: { url: string; extension: string; targetHeight: number; position: [number, number, number]; label: string }) {
+  return (
+    <group position={position}>
+      <Suspense fallback={null}>
+        {extension === "obj" ? (
+          <ObjDesignBody url={url} targetHeight={targetHeight} />
+        ) : extension === "fbx" ? (
+          <FbxDesignBody url={url} targetHeight={targetHeight} />
+        ) : (
+          <GltfDesignBody url={url} targetHeight={targetHeight} />
+        )}
+      </Suspense>
+      <Text position={[0, targetHeight + 0.55, 0]} fontSize={0.24} color="#7c3aed" anchorX="center" anchorY="bottom">
+        {`Diseño real — ${label}`}
+      </Text>
+    </group>
+  );
+}
+
 /** Month 0: nothing built yet — just the lot, with a shallow excavation pit marking where each tower will rise, plus the underground utility mains that predate the structure. */
 function SitePit({ offsetX, mepSegments, layers, selectedMepId }: { offsetX: number; mepSegments: MepSegmentView[]; layers: LayerState; selectedMepId?: string }) {
   const select = useSelect();
@@ -1043,6 +1147,13 @@ interface Flight {
   target?: RepresentativeUnit;
 }
 
+export interface RealDesignAsset {
+  id: string;
+  filePath: string;
+  sourceFilename: string;
+  relatedTowerId: string | null;
+}
+
 export function TwinScene({
   projectId,
   towers,
@@ -1054,6 +1165,7 @@ export function TwinScene({
   selectedMepId,
   selectedRoomId,
   unitInterior,
+  realDesignAssets,
 }: {
   projectId: string;
   towers: TwinTowerModel[];
@@ -1066,6 +1178,8 @@ export function TwinScene({
   selectedRoomId?: string;
   /** Non-null when the selected element is a UNIT — swaps the whole scene to the cutaway interior view. */
   unitInterior?: UnitInteriorData | null;
+  /** Real, uploaded architect/drone-photogrammetry models (see the "Diseños y Levantamientos" page) flagged to overlay in this view — see RealDesignModel. */
+  realDesignAssets?: RealDesignAsset[];
 }) {
   const select = useSelect();
   const [layers, setLayers] = useState<LayerState>({ structure: true, electrical: true, hydro: true, xray: false, showroom: false });
@@ -1086,6 +1200,7 @@ export function TwinScene({
   const delivered = month >= PROJECT_COMPLETION_MONTH;
   const towerXs = towers.map((_, i) => (i - (towers.length - 1) / 2) * TOWER_SPACING);
   const showroomActive = layers.showroom && !layers.electrical && !layers.hydro && !layers.xray;
+  const hasRealDesignOverlay = !siteOnly && !!realDesignAssets?.some((a) => towers.some((t) => t.id === a.relatedTowerId));
   const rig = LIGHTING_RIGS[lightingMood];
 
   function handleStartRecording() {
@@ -1346,6 +1461,24 @@ export function TwinScene({
                 selectedMepId={selectedMepId}
               />
             ))}
+        {!siteOnly &&
+          realDesignAssets?.map((asset) => {
+            const towerIndex = towers.findIndex((t) => t.id === asset.relatedTowerId);
+            if (towerIndex === -1) return null;
+            const ext = asset.sourceFilename.split(".").pop()?.toLowerCase() ?? "";
+            if (!["glb", "gltf", "obj", "fbx"].includes(ext)) return null;
+            const tower = towers[towerIndex];
+            return (
+              <RealDesignModel
+                key={asset.id}
+                url={asset.filePath}
+                extension={ext}
+                targetHeight={tower.floorsCount * FLOOR_HEIGHT}
+                position={[towerXs[towerIndex], 0, TOWER_SPACING * 1.6]}
+                label={tower.name}
+              />
+            );
+          })}
         {delivered && <SiteLandscaping towerXs={towerXs} />}
         {delivered && showroomActive && (
           <>
@@ -1360,6 +1493,24 @@ export function TwinScene({
           <meshStandardMaterial color="#e2e8f0" />
         </mesh>
         <ContactShadows position={[0, -0.549, 0]} opacity={0.65} scale={40} blur={1.5} far={8} />
+        {/* Bloom on a high luminance threshold — only genuinely bright surfaces (glass catching
+            direct sun, the amber selection highlight, a hover glow) get the soft glow that reads
+            as a lit, high-end render; everything else is untouched so the whole scene doesn't
+            wash out into a haze.
+            Skipped entirely while a RealDesignModel overlay is present: `@react-three/postprocessing`'s
+            EffectComposer here operates on whole-frame luminance, not a per-object selection, and an
+            arbitrary uploaded model's own bright surfaces reliably blew the ENTIRE canvas out to white
+            when this ran alongside it (reproduced live — not just theoretical) — no threshold tuning
+            found a value that both let our own highlights glow and tolerated uncontrolled imported
+            content. A real per-object selective-bloom pass (postprocessing's SelectiveBloomEffect,
+            wiring refs for every highlighted mesh) would let both coexist, but is a larger change than
+            this pass justified — disabling Bloom for the (rare, opt-in) overlay case is the honest
+            tradeoff for now. */}
+        {!hasRealDesignOverlay && (
+          <EffectComposer multisampling={0}>
+            <Bloom luminanceThreshold={0.65} luminanceSmoothing={0.25} intensity={0.55} mipmapBlur radius={0.6} />
+          </EffectComposer>
+        )}
       </Canvas>
 
       {!siteOnly && (

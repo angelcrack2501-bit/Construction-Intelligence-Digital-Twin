@@ -1,0 +1,1518 @@
+{
+  "generatedBy": "scripts/annotate-apartment-glb.ts",
+  "generatedAt": "2026-09-14T02:34:50.037Z",
+  "sourceAsset": "gemelo_digital_demo.glb",
+  "objectCount": 151,
+  "objects": {
+    "apartment.A.balcon_mesa": {
+      "sourceName": "A_Balcon_Mesa",
+      "objectId": "apartment.A.balcon_mesa",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.bano_ducha_plato": {
+      "sourceName": "A_Bano_Ducha_Plato",
+      "objectId": "apartment.A.bano_ducha_plato",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.A.bano_inodoro_base": {
+      "sourceName": "A_Bano_Inodoro_Base",
+      "objectId": "apartment.A.bano_inodoro_base",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.A.bano_inodoro_tanque": {
+      "sourceName": "A_Bano_Inodoro_Tanque",
+      "objectId": "apartment.A.bano_inodoro_tanque",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.A.bano_lavamanos": {
+      "sourceName": "A_Bano_Lavamanos",
+      "objectId": "apartment.A.bano_lavamanos",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.A.bano_mueble_lavamanos": {
+      "sourceName": "A_Bano_Mueble_Lavamanos",
+      "objectId": "apartment.A.bano_mueble_lavamanos",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.A.bano_murooeste_a": {
+      "sourceName": "A_Bano_MuroOeste_A",
+      "objectId": "apartment.A.bano_murooeste_a",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.A.bano_murooeste_b": {
+      "sourceName": "A_Bano_MuroOeste_B",
+      "objectId": "apartment.A.bano_murooeste_b",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.A.bano_murosur": {
+      "sourceName": "A_Bano_MuroSur",
+      "objectId": "apartment.A.bano_murosur",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.A.baranda_pasamanos": {
+      "sourceName": "A_Baranda_Pasamanos",
+      "objectId": "apartment.A.baranda_pasamanos",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.baranda_vidrio": {
+      "sourceName": "A_Baranda_Vidrio",
+      "objectId": "apartment.A.baranda_vidrio",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.cama_cabecera": {
+      "sourceName": "A_Cama_Cabecera",
+      "objectId": "apartment.A.cama_cabecera",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.A.cama_colchon": {
+      "sourceName": "A_Cama_Colchon",
+      "objectId": "apartment.A.cama_colchon",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.A.cama_mesita_1": {
+      "sourceName": "A_Cama_Mesita_1",
+      "objectId": "apartment.A.cama_mesita_1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.A.cama_mesita_neg1": {
+      "sourceName": "A_Cama_Mesita_-1",
+      "objectId": "apartment.A.cama_mesita_neg1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.A.closet": {
+      "sourceName": "A_Closet",
+      "objectId": "apartment.A.closet",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.A.cocina_alacena": {
+      "sourceName": "A_Cocina_Alacena",
+      "objectId": "apartment.A.cocina_alacena",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.A.cocina_bajo": {
+      "sourceName": "A_Cocina_Bajo",
+      "objectId": "apartment.A.cocina_bajo",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.A.cocina_cubierta": {
+      "sourceName": "A_Cocina_Cubierta",
+      "objectId": "apartment.A.cocina_cubierta",
+      "typology": "A",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen countertop"
+    },
+    "apartment.A.divisor": {
+      "sourceName": "A_Divisor",
+      "objectId": "apartment.A.divisor",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.mesa_pata_1_1": {
+      "sourceName": "A_Mesa_Pata_1_1",
+      "objectId": "apartment.A.mesa_pata_1_1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.mesa_pata_1_neg1": {
+      "sourceName": "A_Mesa_Pata_1_-1",
+      "objectId": "apartment.A.mesa_pata_1_neg1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.mesa_pata_neg1_1": {
+      "sourceName": "A_Mesa_Pata_-1_1",
+      "objectId": "apartment.A.mesa_pata_neg1_1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.mesa_pata_neg1_neg1": {
+      "sourceName": "A_Mesa_Pata_-1_-1",
+      "objectId": "apartment.A.mesa_pata_neg1_neg1",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.mesa_tapa": {
+      "sourceName": "A_Mesa_Tapa",
+      "objectId": "apartment.A.mesa_tapa",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.muro_este": {
+      "sourceName": "A_Muro_Este",
+      "objectId": "apartment.A.muro_este",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.muro_oeste": {
+      "sourceName": "A_Muro_Oeste",
+      "objectId": "apartment.A.muro_oeste",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.muro_sur": {
+      "sourceName": "A_Muro_Sur",
+      "objectId": "apartment.A.muro_sur",
+      "typology": "A",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.A.piso": {
+      "sourceName": "A_Piso",
+      "objectId": "apartment.A.piso",
+      "typology": "A",
+      "category": "floor",
+      "roomHint": null,
+      "materialSlot": "floor",
+      "selectable": true,
+      "label": "Unit floor"
+    },
+    "apartment.A.planta_follaje": {
+      "sourceName": "A_Planta_Follaje",
+      "objectId": "apartment.A.planta_follaje",
+      "typology": "A",
+      "category": "amenity",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Planting (amenity)"
+    },
+    "apartment.A.planta_maceta": {
+      "sourceName": "A_Planta_Maceta",
+      "objectId": "apartment.A.planta_maceta",
+      "typology": "A",
+      "category": "amenity",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Planting (amenity)"
+    },
+    "apartment.A.sofa_base": {
+      "sourceName": "A_Sofa_Base",
+      "objectId": "apartment.A.sofa_base",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.A.sofa_respaldo": {
+      "sourceName": "A_Sofa_Respaldo",
+      "objectId": "apartment.A.sofa_respaldo",
+      "typology": "A",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.balcon_mesa": {
+      "sourceName": "B_Balcon_Mesa",
+      "objectId": "apartment.B.balcon_mesa",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.balcon_silla_0_5": {
+      "sourceName": "B_Balcon_Silla_0.5",
+      "objectId": "apartment.B.balcon_silla_0_5",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.balcon_silla_neg0_5": {
+      "sourceName": "B_Balcon_Silla_-0.5",
+      "objectId": "apartment.B.balcon_silla_neg0_5",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.bano_ducha_plato": {
+      "sourceName": "B_Bano_Ducha_Plato",
+      "objectId": "apartment.B.bano_ducha_plato",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.B.bano_inodoro_base": {
+      "sourceName": "B_Bano_Inodoro_Base",
+      "objectId": "apartment.B.bano_inodoro_base",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.B.bano_inodoro_tanque": {
+      "sourceName": "B_Bano_Inodoro_Tanque",
+      "objectId": "apartment.B.bano_inodoro_tanque",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.B.bano_lavamanos": {
+      "sourceName": "B_Bano_Lavamanos",
+      "objectId": "apartment.B.bano_lavamanos",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.B.bano_mueble_lavamanos": {
+      "sourceName": "B_Bano_Mueble_Lavamanos",
+      "objectId": "apartment.B.bano_mueble_lavamanos",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.B.bano_muronorte_a": {
+      "sourceName": "B_Bano_MuroNorte_A",
+      "objectId": "apartment.B.bano_muronorte_a",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.B.bano_muronorte_b": {
+      "sourceName": "B_Bano_MuroNorte_B",
+      "objectId": "apartment.B.bano_muronorte_b",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.B.bano_murooeste": {
+      "sourceName": "B_Bano_MuroOeste",
+      "objectId": "apartment.B.bano_murooeste",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.B.baranda_pasamanos": {
+      "sourceName": "B_Baranda_Pasamanos",
+      "objectId": "apartment.B.baranda_pasamanos",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.baranda_vidrio": {
+      "sourceName": "B_Baranda_Vidrio",
+      "objectId": "apartment.B.baranda_vidrio",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.cama_2_cabecera": {
+      "sourceName": "B_Cama_2_Cabecera",
+      "objectId": "apartment.B.cama_2_cabecera",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_2_colchon": {
+      "sourceName": "B_Cama_2_Colchon",
+      "objectId": "apartment.B.cama_2_colchon",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_2_mesita_1": {
+      "sourceName": "B_Cama_2_Mesita_1",
+      "objectId": "apartment.B.cama_2_mesita_1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_2_mesita_neg1": {
+      "sourceName": "B_Cama_2_Mesita_-1",
+      "objectId": "apartment.B.cama_2_mesita_neg1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_ppal_cabecera": {
+      "sourceName": "B_Cama_Ppal_Cabecera",
+      "objectId": "apartment.B.cama_ppal_cabecera",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_ppal_colchon": {
+      "sourceName": "B_Cama_Ppal_Colchon",
+      "objectId": "apartment.B.cama_ppal_colchon",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_ppal_mesita_1": {
+      "sourceName": "B_Cama_Ppal_Mesita_1",
+      "objectId": "apartment.B.cama_ppal_mesita_1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cama_ppal_mesita_neg1": {
+      "sourceName": "B_Cama_Ppal_Mesita_-1",
+      "objectId": "apartment.B.cama_ppal_mesita_neg1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.closet_ppal": {
+      "sourceName": "B_Closet_Ppal",
+      "objectId": "apartment.B.closet_ppal",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.cocina_alacena": {
+      "sourceName": "B_Cocina_Alacena",
+      "objectId": "apartment.B.cocina_alacena",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.B.cocina_bajo": {
+      "sourceName": "B_Cocina_Bajo",
+      "objectId": "apartment.B.cocina_bajo",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.B.cocina_cubierta": {
+      "sourceName": "B_Cocina_Cubierta",
+      "objectId": "apartment.B.cocina_cubierta",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen countertop"
+    },
+    "apartment.B.cocina_isla": {
+      "sourceName": "B_Cocina_Isla",
+      "objectId": "apartment.B.cocina_isla",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.B.cocina_isla_cubierta": {
+      "sourceName": "B_Cocina_Isla_Cubierta",
+      "objectId": "apartment.B.cocina_isla_cubierta",
+      "typology": "B",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen countertop"
+    },
+    "apartment.B.div_norte_a": {
+      "sourceName": "B_Div_Norte_A",
+      "objectId": "apartment.B.div_norte_a",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.div_norte_b": {
+      "sourceName": "B_Div_Norte_B",
+      "objectId": "apartment.B.div_norte_b",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.div_sur_a": {
+      "sourceName": "B_Div_Sur_A",
+      "objectId": "apartment.B.div_sur_a",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.div_sur_b": {
+      "sourceName": "B_Div_Sur_B",
+      "objectId": "apartment.B.div_sur_b",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.escritorio_2_silla": {
+      "sourceName": "B_Escritorio_2_Silla",
+      "objectId": "apartment.B.escritorio_2_silla",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.escritorio_2_tapa": {
+      "sourceName": "B_Escritorio_2_Tapa",
+      "objectId": "apartment.B.escritorio_2_tapa",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.B.mesa_pata_1_1": {
+      "sourceName": "B_Mesa_Pata_1_1",
+      "objectId": "apartment.B.mesa_pata_1_1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.mesa_pata_1_neg1": {
+      "sourceName": "B_Mesa_Pata_1_-1",
+      "objectId": "apartment.B.mesa_pata_1_neg1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.mesa_pata_neg1_1": {
+      "sourceName": "B_Mesa_Pata_-1_1",
+      "objectId": "apartment.B.mesa_pata_neg1_1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.mesa_pata_neg1_neg1": {
+      "sourceName": "B_Mesa_Pata_-1_-1",
+      "objectId": "apartment.B.mesa_pata_neg1_neg1",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.mesa_tapa": {
+      "sourceName": "B_Mesa_Tapa",
+      "objectId": "apartment.B.mesa_tapa",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.muro_entrehabs": {
+      "sourceName": "B_Muro_EntreHabs",
+      "objectId": "apartment.B.muro_entrehabs",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.muro_este": {
+      "sourceName": "B_Muro_Este",
+      "objectId": "apartment.B.muro_este",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.muro_oeste": {
+      "sourceName": "B_Muro_Oeste",
+      "objectId": "apartment.B.muro_oeste",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.muro_sur": {
+      "sourceName": "B_Muro_Sur",
+      "objectId": "apartment.B.muro_sur",
+      "typology": "B",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.B.piso": {
+      "sourceName": "B_Piso",
+      "objectId": "apartment.B.piso",
+      "typology": "B",
+      "category": "floor",
+      "roomHint": null,
+      "materialSlot": "floor",
+      "selectable": true,
+      "label": "Unit floor"
+    },
+    "apartment.B.planta_sala_follaje": {
+      "sourceName": "B_Planta_Sala_Follaje",
+      "objectId": "apartment.B.planta_sala_follaje",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.planta_sala_maceta": {
+      "sourceName": "B_Planta_Sala_Maceta",
+      "objectId": "apartment.B.planta_sala_maceta",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.sofa_base": {
+      "sourceName": "B_Sofa_Base",
+      "objectId": "apartment.B.sofa_base",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.sofa_respaldo": {
+      "sourceName": "B_Sofa_Respaldo",
+      "objectId": "apartment.B.sofa_respaldo",
+      "typology": "B",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.acento_cocina": {
+      "sourceName": "C_Acento_Cocina",
+      "objectId": "apartment.C.acento_cocina",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Kitchen accent"
+    },
+    "apartment.C.bano_ducha_plato": {
+      "sourceName": "C_Bano_Ducha_Plato",
+      "objectId": "apartment.C.bano_ducha_plato",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.C.bano_inodoro_base": {
+      "sourceName": "C_Bano_Inodoro_Base",
+      "objectId": "apartment.C.bano_inodoro_base",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.C.bano_inodoro_tanque": {
+      "sourceName": "C_Bano_Inodoro_Tanque",
+      "objectId": "apartment.C.bano_inodoro_tanque",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.C.bano_lavamanos": {
+      "sourceName": "C_Bano_Lavamanos",
+      "objectId": "apartment.C.bano_lavamanos",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.C.bano_mueble_lavamanos": {
+      "sourceName": "C_Bano_Mueble_Lavamanos",
+      "objectId": "apartment.C.bano_mueble_lavamanos",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "BATHROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bathroom fixture"
+    },
+    "apartment.C.bano_muronorte_a": {
+      "sourceName": "C_Bano_MuroNorte_A",
+      "objectId": "apartment.C.bano_muronorte_a",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.C.bano_muronorte_b": {
+      "sourceName": "C_Bano_MuroNorte_B",
+      "objectId": "apartment.C.bano_muronorte_b",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.C.bano_murooeste": {
+      "sourceName": "C_Bano_MuroOeste",
+      "objectId": "apartment.C.bano_murooeste",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": "BATHROOM",
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Bathroom wall"
+    },
+    "apartment.C.baranda_pasamanos": {
+      "sourceName": "C_Baranda_Pasamanos",
+      "objectId": "apartment.C.baranda_pasamanos",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.baranda_vidrio": {
+      "sourceName": "C_Baranda_Vidrio",
+      "objectId": "apartment.C.baranda_vidrio",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.cama_ppal_cabecera": {
+      "sourceName": "C_Cama_Ppal_Cabecera",
+      "objectId": "apartment.C.cama_ppal_cabecera",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_ppal_colchon": {
+      "sourceName": "C_Cama_Ppal_Colchon",
+      "objectId": "apartment.C.cama_ppal_colchon",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_ppal_mesita_1": {
+      "sourceName": "C_Cama_Ppal_Mesita_1",
+      "objectId": "apartment.C.cama_ppal_mesita_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_ppal_mesita_neg1": {
+      "sourceName": "C_Cama_Ppal_Mesita_-1",
+      "objectId": "apartment.C.cama_ppal_mesita_neg1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec1_cabecera": {
+      "sourceName": "C_Cama_Sec1_Cabecera",
+      "objectId": "apartment.C.cama_sec1_cabecera",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec1_colchon": {
+      "sourceName": "C_Cama_Sec1_Colchon",
+      "objectId": "apartment.C.cama_sec1_colchon",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec1_mesita_1": {
+      "sourceName": "C_Cama_Sec1_Mesita_1",
+      "objectId": "apartment.C.cama_sec1_mesita_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec1_mesita_neg1": {
+      "sourceName": "C_Cama_Sec1_Mesita_-1",
+      "objectId": "apartment.C.cama_sec1_mesita_neg1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec2_cabecera": {
+      "sourceName": "C_Cama_Sec2_Cabecera",
+      "objectId": "apartment.C.cama_sec2_cabecera",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec2_colchon": {
+      "sourceName": "C_Cama_Sec2_Colchon",
+      "objectId": "apartment.C.cama_sec2_colchon",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec2_mesita_1": {
+      "sourceName": "C_Cama_Sec2_Mesita_1",
+      "objectId": "apartment.C.cama_sec2_mesita_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cama_sec2_mesita_neg1": {
+      "sourceName": "C_Cama_Sec2_Mesita_-1",
+      "objectId": "apartment.C.cama_sec2_mesita_neg1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.closet_ppal": {
+      "sourceName": "C_Closet_Ppal",
+      "objectId": "apartment.C.closet_ppal",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.cocina_alacena": {
+      "sourceName": "C_Cocina_Alacena",
+      "objectId": "apartment.C.cocina_alacena",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.C.cocina_bajo": {
+      "sourceName": "C_Cocina_Bajo",
+      "objectId": "apartment.C.cocina_bajo",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.C.cocina_cubierta": {
+      "sourceName": "C_Cocina_Cubierta",
+      "objectId": "apartment.C.cocina_cubierta",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen countertop"
+    },
+    "apartment.C.cocina_isla": {
+      "sourceName": "C_Cocina_Isla",
+      "objectId": "apartment.C.cocina_isla",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen cabinetry"
+    },
+    "apartment.C.cocina_isla_cubierta": {
+      "sourceName": "C_Cocina_Isla_Cubierta",
+      "objectId": "apartment.C.cocina_isla_cubierta",
+      "typology": "C",
+      "category": "fixture",
+      "roomHint": "KITCHEN",
+      "materialSlot": "cabinetry",
+      "selectable": true,
+      "label": "Kitchen countertop"
+    },
+    "apartment.C.div_sec1_ppal": {
+      "sourceName": "C_Div_Sec1_Ppal",
+      "objectId": "apartment.C.div_sec1_ppal",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.div_sec2_sec1": {
+      "sourceName": "C_Div_Sec2_Sec1",
+      "objectId": "apartment.C.div_sec2_sec1",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.div_social_privado_a": {
+      "sourceName": "C_Div_Social_Privado_A",
+      "objectId": "apartment.C.div_social_privado_a",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.div_social_privado_b": {
+      "sourceName": "C_Div_Social_Privado_B",
+      "objectId": "apartment.C.div_social_privado_b",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.escritorio_sec1_silla": {
+      "sourceName": "C_Escritorio_Sec1_Silla",
+      "objectId": "apartment.C.escritorio_sec1_silla",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.escritorio_sec1_tapa": {
+      "sourceName": "C_Escritorio_Sec1_Tapa",
+      "objectId": "apartment.C.escritorio_sec1_tapa",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.escritorio_sec2_silla": {
+      "sourceName": "C_Escritorio_Sec2_Silla",
+      "objectId": "apartment.C.escritorio_sec2_silla",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.escritorio_sec2_tapa": {
+      "sourceName": "C_Escritorio_Sec2_Tapa",
+      "objectId": "apartment.C.escritorio_sec2_tapa",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "BEDROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Bedroom furniture"
+    },
+    "apartment.C.mesa_pata_1_1": {
+      "sourceName": "C_Mesa_Pata_1_1",
+      "objectId": "apartment.C.mesa_pata_1_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.mesa_pata_1_neg1": {
+      "sourceName": "C_Mesa_Pata_1_-1",
+      "objectId": "apartment.C.mesa_pata_1_neg1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.mesa_pata_neg1_1": {
+      "sourceName": "C_Mesa_Pata_-1_1",
+      "objectId": "apartment.C.mesa_pata_neg1_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.mesa_pata_neg1_neg1": {
+      "sourceName": "C_Mesa_Pata_-1_-1",
+      "objectId": "apartment.C.mesa_pata_neg1_neg1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.mesa_tapa": {
+      "sourceName": "C_Mesa_Tapa",
+      "objectId": "apartment.C.mesa_tapa",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.muro_este": {
+      "sourceName": "C_Muro_Este",
+      "objectId": "apartment.C.muro_este",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.muro_oeste": {
+      "sourceName": "C_Muro_Oeste",
+      "objectId": "apartment.C.muro_oeste",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.muro_sur": {
+      "sourceName": "C_Muro_Sur",
+      "objectId": "apartment.C.muro_sur",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_ppal_a": {
+      "sourceName": "C_Pasillo_Muro_Ppal_A",
+      "objectId": "apartment.C.pasillo_muro_ppal_a",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_ppal_b": {
+      "sourceName": "C_Pasillo_Muro_Ppal_B",
+      "objectId": "apartment.C.pasillo_muro_ppal_b",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_sec1_a": {
+      "sourceName": "C_Pasillo_Muro_Sec1_A",
+      "objectId": "apartment.C.pasillo_muro_sec1_a",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_sec1_b": {
+      "sourceName": "C_Pasillo_Muro_Sec1_B",
+      "objectId": "apartment.C.pasillo_muro_sec1_b",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_sec2_a": {
+      "sourceName": "C_Pasillo_Muro_Sec2_A",
+      "objectId": "apartment.C.pasillo_muro_sec2_a",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.pasillo_muro_sec2_b": {
+      "sourceName": "C_Pasillo_Muro_Sec2_B",
+      "objectId": "apartment.C.pasillo_muro_sec2_b",
+      "typology": "C",
+      "category": "wall",
+      "roomHint": null,
+      "materialSlot": "wall",
+      "selectable": true,
+      "label": "Structural wall"
+    },
+    "apartment.C.piscina_agua": {
+      "sourceName": "C_Piscina_Agua",
+      "objectId": "apartment.C.piscina_agua",
+      "typology": "C",
+      "category": "amenity",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Pool (amenity — not bound to a Prisma room)"
+    },
+    "apartment.C.piscina_borde": {
+      "sourceName": "C_Piscina_Borde",
+      "objectId": "apartment.C.piscina_borde",
+      "typology": "C",
+      "category": "amenity",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Pool (amenity — not bound to a Prisma room)"
+    },
+    "apartment.C.piso": {
+      "sourceName": "C_Piso",
+      "objectId": "apartment.C.piso",
+      "typology": "C",
+      "category": "floor",
+      "roomHint": null,
+      "materialSlot": "floor",
+      "selectable": true,
+      "label": "Unit floor"
+    },
+    "apartment.C.planta_sala_follaje": {
+      "sourceName": "C_Planta_Sala_Follaje",
+      "objectId": "apartment.C.planta_sala_follaje",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.planta_sala_maceta": {
+      "sourceName": "C_Planta_Sala_Maceta",
+      "objectId": "apartment.C.planta_sala_maceta",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.reposera_0": {
+      "sourceName": "C_Reposera_0",
+      "objectId": "apartment.C.reposera_0",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.reposera_1": {
+      "sourceName": "C_Reposera_1",
+      "objectId": "apartment.C.reposera_1",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.sofa_base": {
+      "sourceName": "C_Sofa_Base",
+      "objectId": "apartment.C.sofa_base",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.sofa_respaldo": {
+      "sourceName": "C_Sofa_Respaldo",
+      "objectId": "apartment.C.sofa_respaldo",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.C.tv_mueble": {
+      "sourceName": "C_TV_Mueble",
+      "objectId": "apartment.C.tv_mueble",
+      "typology": "C",
+      "category": "furniture",
+      "roomHint": "LIVING_ROOM",
+      "materialSlot": null,
+      "selectable": true,
+      "label": "Living room furniture"
+    },
+    "apartment.B.lampara_interior_0": {
+      "sourceName": "Lampara_Interior_0",
+      "objectId": "apartment.B.lampara_interior_0",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.lampara_interior_1": {
+      "sourceName": "Lampara_Interior_1",
+      "objectId": "apartment.B.lampara_interior_1",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.lampara_interior_2": {
+      "sourceName": "Lampara_Interior_2",
+      "objectId": "apartment.B.lampara_interior_2",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.lampara_interior_3": {
+      "sourceName": "Lampara_Interior_3",
+      "objectId": "apartment.B.lampara_interior_3",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.relleno_atardecer": {
+      "sourceName": "Relleno_atardecer",
+      "objectId": "apartment.B.relleno_atardecer",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.relleno_dia_calido": {
+      "sourceName": "Relleno_dia_calido",
+      "objectId": "apartment.B.relleno_dia_calido",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.relleno_nocturno": {
+      "sourceName": "Relleno_nocturno",
+      "objectId": "apartment.B.relleno_nocturno",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.sol_atardecer": {
+      "sourceName": "Sol_atardecer",
+      "objectId": "apartment.B.sol_atardecer",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.sol_dia_calido": {
+      "sourceName": "Sol_dia_calido",
+      "objectId": "apartment.B.sol_dia_calido",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    },
+    "apartment.B.sol_nocturno": {
+      "sourceName": "Sol_nocturno",
+      "objectId": "apartment.B.sol_nocturno",
+      "typology": "B",
+      "category": "light",
+      "roomHint": null,
+      "materialSlot": null,
+      "selectable": false,
+      "label": "Lighting rig (Blender preset, not rendered)"
+    }
+  }
+}

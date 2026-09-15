@@ -35,6 +35,12 @@ export default async function TwinPage({ params, searchParams }: { params: Promi
   for (const t of towers) {
     mepSegmentsByTower[t.id] = await getMepSegmentsForTower(t.id, month);
   }
+  const realDesignAssets = siteOnly
+    ? []
+    : await prisma.projectAsset.findMany({
+        where: { projectId: project.id, category: "MODEL_3D", showInTwin: true },
+        select: { id: true, filePath: true, sourceFilename: true, relatedTowerId: true },
+      });
 
   let unitInterior: UnitInteriorData | null = null;
   if (elementId) {
@@ -61,6 +67,7 @@ export default async function TwinPage({ params, searchParams }: { params: Promi
             selectedMepId={mepId}
             selectedRoomId={roomId}
             unitInterior={unitInterior}
+            realDesignAssets={realDesignAssets}
           />
           {!siteOnly && !unitInterior && <Legend />}
           {!unitInterior && (

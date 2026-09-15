@@ -78,4 +78,6 @@ export type SceneAction =
   | { kind: "view"; value: CinematicView }
   | { kind: "layer"; layer: MepLayerName; enabled: boolean }
   | { kind: "xray"; enabled: boolean }
-  | { kind: "showroom"; enabled: boolean };
+  | { kind: "showroom"; enabled: boolean }
+  /** Selects a real Room by type inside the interior dollhouse view — the entity-resolution.ts boundary's one fully-wired action today (see that file's header for why a per-room material change isn't wired yet). Only meaningful in "interior" mode; exterior mode has no single unit selected to resolve a room within. */
+  | { kind: "select-room"; room: import("@/lib/twin/rooms").RoomType };

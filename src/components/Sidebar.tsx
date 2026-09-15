@@ -7,6 +7,8 @@ function navItems(projectId: string) {
   return [
     { href: `/projects/${projectId}/overview`, label: "Project Overview", hint: "Dashboard" },
     { href: `/projects/${projectId}/twin`, label: "Digital Twin 3D", hint: "Towers, floors, units" },
+    { href: `/projects/${projectId}/design-studio`, label: "Design Studio", hint: "Conversational design" },
+    { href: `/projects/${projectId}/assets`, label: "Diseños y Levantamientos", hint: "Modelo real, fotos, dron" },
     { href: `/projects/${projectId}/intelligence`, label: "Project Intelligence", hint: "Findings" },
     { href: `/projects/${projectId}/copilot`, label: "Ask the Project", hint: "AI Copilot" },
     { href: `/projects/${projectId}/simulation`, label: "What-If Simulation", hint: "Schedule impact" },

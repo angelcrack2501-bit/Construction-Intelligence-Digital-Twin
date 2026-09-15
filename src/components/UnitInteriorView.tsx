@@ -10,7 +10,7 @@ import { saveFinishSelectionAction } from "@/app/projects/[projectId]/twin/actio
 import { useExplodedView } from "./useExplodedView";
 import { useSceneRecorder, useRecordingFormatLabel } from "./useSceneRecorder";
 import { ControlSidebar, SidebarSection } from "./ControlSidebar";
-import { LIGHTING_MOODS, type LightingMood, type SceneAction } from "./scene-presets";
+import { LIGHTING_MOODS, TYPOLOGIES, type LightingMood, type TypologyId, type SceneAction } from "./scene-presets";
 import { AI3DBridge } from "./AI3DBridge";
 
 export function UnitInteriorView({
@@ -38,6 +38,13 @@ export function UnitInteriorView({
   const [finish, setFinish] = useState<FinishSelection>(initialFinish);
   const [saving, setSaving] = useState(false);
   const [lightingMood, setLightingMood] = useState<LightingMood>(LIGHTING_MOODS[0]);
+  // Which Blender-built typology the real gemelo-digital model shows. Cosmetic
+  // preview only — same caveat as the exterior scene's typology nav: units in
+  // this demo's database don't yet carry a real distinct floor plan per size.
+  const [typology, setTypology] = useState<TypologyId>("B");
+  // "Modo Plano" — vista de planta arquitectonica (camara ortografica cenital,
+  // sin rotacion) sobre el mismo modelo real, para comparar layouts rapido.
+  const [modoPlano, setModoPlano] = useState(false);
 
   const { factorRef: explodeFactorRef, factor: explodeFactor, setFactor: setExplodeFactor } = useExplodedView(0);
   const [cinematic, setCinematic] = useState<{ playing: boolean; progress: number }>({ playing: false, progress: 0 });
@@ -103,6 +110,11 @@ export function UnitInteriorView({
         case "showroom":
           if (action.enabled !== showroomActive) onToggleShowroom();
           break;
+        case "select-room": {
+          const room = rooms.find((r) => r.type === action.room);
+          if (room) select({ room: room.id });
+          break;
+        }
       }
     }
   }
@@ -110,9 +122,11 @@ export function UnitInteriorView({
   return (
     <>
       <UnitInteriorScene
-        rooms={rooms}
         finish={finish}
+        typology={typology}
+        rooms={rooms}
         selectedRoomId={selectedRoomId}
+        modoPlano={modoPlano}
         showroom={showroomActive}
         lightingMood={lightingMood}
         explodeFactorRef={explodeFactorRef}
@@ -130,8 +144,7 @@ export function UnitInteriorView({
       </button>
 
       <div className="pointer-events-none absolute left-4 bottom-4 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-500 shadow-sm">
-        {unitName} — Interior View · Drag to rotate · Scroll to zoom · Click a room
-      </div>
+        {unitName} — Interior View · Drag to rotate · Scroll to zoom · Click a room</div>
 
       <ControlSidebar
         comercial={
@@ -139,6 +152,39 @@ export function UnitInteriorView({
             <SidebarSection title="AI Copilot Bridge">
               <AI3DBridge projectId={projectId} month={month} onActions={handleAIActions} mode="interior" selectionLabel={unitName} />
             </SidebarSection>
+            <SidebarSection title="Modelo Real — Tipología">
+              <div className="space-y-1.5">
+                {TYPOLOGIES.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setTypology(t.id)}
+                    className={`w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                      typology === t.id ? "bg-amber-500 text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[10px] leading-tight text-slate-400">
+                Modelo real (Blender/glTF) — reemplaza la vista procedural genérica.
+              </p>
+            </SidebarSection>
+
+            <SidebarSection title="Vista">
+              <button
+                onClick={() => setModoPlano((v) => !v)}
+                className={`w-full rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors ${
+                  modoPlano ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {modoPlano ? "Modo Plano: ON (planta arquitectónica)" : "Modo Plano: OFF (vista 3D)"}
+              </button>
+              <p className="mt-1.5 text-[10px] leading-tight text-slate-400">
+                Cámara ortográfica cenital fija sobre el mismo modelo real — solo pan/zoom, sin rotar.
+              </p>
+            </SidebarSection>
+
             <SidebarSection title="Personalización de Acabados en Vivo">
               <div className="flex items-center justify-between">
                 {saving && <span className="text-[10px] text-amber-500">Guardando…</span>}

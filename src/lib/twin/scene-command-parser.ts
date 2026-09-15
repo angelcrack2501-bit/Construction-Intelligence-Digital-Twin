@@ -7,6 +7,7 @@
  * English keywords for materials, lighting, camera views, and MEP layers.
  */
 import type { SceneAction, MepLayerName } from "@/components/scene-presets";
+import { resolveRoomReference } from "./entity-resolution";
 
 interface ParsedCommand {
   actions: SceneAction[];
@@ -66,6 +67,22 @@ export function parseSceneCommand(question: string): ParsedCommand | null {
   } else if (/d[ií]a c[aá]lido|warm day|daytime|luz de d[ií]a/i.test(q)) {
     actions.push({ kind: "lighting", value: "Día cálido" });
     describedActions.push("iluminación → Día cálido");
+  }
+
+  // --- Room selection (interior dollhouse view only) — a deliberate verb
+  // gate ("muéstrame"/"selecciona"/"resalta"/"show me"/"go to"/...) before
+  // resolving the room reference, so a plain material command that happens
+  // to mention a room name (e.g. "cambia el mesón de la cocina a roble",
+  // already fully handled by the cabinetry match above) never double-fires
+  // this as well. See entity-resolution.ts for what this can't do yet
+  // (per-room material changes) and why. ---
+  const roomSelectVerb = /muestra|mu[eé]strame|mostrar|selecciona(r)?|resalta(r)?|abre|abrir|ll[eé]vame\s+a|show\s+me|go\s+to|^select\b|highlight|^open\b/i;
+  if (roomSelectVerb.test(q)) {
+    const room = resolveRoomReference(q);
+    if (room) {
+      actions.push({ kind: "select-room", room });
+      describedActions.push(`selección → habitación ${room}`);
+    }
   }
 
   // --- Cinematic view ---

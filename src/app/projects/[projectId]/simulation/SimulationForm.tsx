@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { runSimulationAction } from "./actions";
+import { runSimulationAction, saveScenarioAction, deleteScenarioAction, compareScenariosAction } from "./actions";
 import type { SimulationResult } from "@/lib/twin/simulation";
+import type { ScenarioSummary, ScenarioComparison } from "@/lib/twin/scenario";
 import { SimulationBadge } from "@/components/badges";
 import { formatUsd } from "@/lib/twin/format";
 
@@ -11,11 +12,28 @@ interface TowerOption {
   name: string;
 }
 
-export function SimulationForm({ towers, month }: { towers: TowerOption[]; month: number }) {
+export function SimulationForm({
+  projectId,
+  towers,
+  month,
+  initialScenarios,
+}: {
+  projectId: string;
+  towers: TowerOption[];
+  month: number;
+  initialScenarios: ScenarioSummary[];
+}) {
   const [towerId, setTowerId] = useState(towers[0]?.id ?? "");
   const [delayDays, setDelayDays] = useState(15);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [scenarios, setScenarios] = useState<ScenarioSummary[]>(initialScenarios);
+  const [scenarioName, setScenarioName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [selectedForCompare, setSelectedForCompare] = useState<Set<string>>(new Set());
+  const [comparison, setComparison] = useState<ScenarioComparison | null>(null);
+  const [comparing, setComparing] = useState(false);
 
   async function run() {
     if (!towerId) return;
@@ -25,6 +43,53 @@ export function SimulationForm({ towers, month }: { towers: TowerOption[]; month
       setResult(res);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function saveScenario() {
+    if (!towerId || !result) return;
+    setSaving(true);
+    try {
+      const name = scenarioName.trim() || `${result.towerName} +${delayDays}d`;
+      const scenario = await saveScenarioAction(projectId, { towerId, name, extraDelayDays: delayDays, month });
+      setScenarios((prev) => [scenario, ...prev]);
+      setScenarioName("");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeScenario(id: string) {
+    setScenarios((prev) => prev.filter((s) => s.id !== id));
+    setSelectedForCompare((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setComparison(null);
+    await deleteScenarioAction(projectId, id);
+  }
+
+  function toggleCompare(id: string) {
+    setSelectedForCompare((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setComparison(null);
+  }
+
+  async function runComparison() {
+    const ids = [...selectedForCompare];
+    if (ids.length < 2) return;
+    const scenarioTowerId = scenarios.find((s) => s.id === ids[0])?.towerId;
+    if (!scenarioTowerId || !ids.every((id) => scenarios.find((s) => s.id === id)?.towerId === scenarioTowerId)) return;
+    setComparing(true);
+    try {
+      setComparison(await compareScenariosAction(scenarioTowerId, ids, month));
+    } finally {
+      setComparing(false);
     }
   }
 
@@ -135,6 +200,90 @@ export function SimulationForm({ towers, month }: { towers: TowerOption[]; month
               </table>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <input
+              type="text"
+              placeholder={`${result.towerName} +${delayDays}d`}
+              value={scenarioName}
+              onChange={(e) => setScenarioName(e.target.value)}
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+            />
+            <button
+              onClick={saveScenario}
+              disabled={saving}
+              className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {saving ? "Saving…" : "Save as Scenario"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {scenarios.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Saved Scenarios ({scenarios.length})</h2>
+            <button
+              onClick={runComparison}
+              disabled={selectedForCompare.size < 2 || comparing}
+              className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
+            >
+              {comparing ? "Comparing…" : `Compare selected (${selectedForCompare.size})`}
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="w-8 px-4 py-2"></th>
+                  <th className="px-4 py-2">Name</th>
+                  <th className="px-4 py-2">Tower</th>
+                  <th className="px-4 py-2">Extra delay</th>
+                  <th className="px-4 py-2">Projected completion</th>
+                  <th className="px-4 py-2"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {scenarios.map((s) => (
+                  <tr key={s.id}>
+                    <td className="px-4 py-2">
+                      <input type="checkbox" checked={selectedForCompare.has(s.id)} onChange={() => toggleCompare(s.id)} />
+                    </td>
+                    <td className="px-4 py-2 text-slate-700">{s.name}</td>
+                    <td className="px-4 py-2 text-slate-500">{s.towerName}</td>
+                    <td className="px-4 py-2 text-slate-500">+{s.extraDelayDays}d</td>
+                    <td className="px-4 py-2 text-slate-500">{s.result.simulated.projectedCompletionDate}</td>
+                    <td className="px-4 py-2 text-right">
+                      <button onClick={() => removeScenario(s.id)} className="text-xs font-medium text-red-500 hover:text-red-700">
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {comparison && (
+            <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-violet-500">
+                Compared against the tower&apos;s current real schedule (recomputed live, not a stale cached baseline)
+              </div>
+              <div className="mb-3 text-sm text-violet-900">Current baseline completion: {comparison.currentBaselineCompletionDate}</div>
+              <div className="space-y-1.5">
+                {comparison.scenarios.map((s) => (
+                  <div key={s.id} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm">
+                    <span className="text-slate-700">{s.name}</span>
+                    <span className="text-slate-500">
+                      {s.completionDate} <span className="font-medium text-violet-600">(+{s.deltaFromCurrentBaselineDays}d vs. current)</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

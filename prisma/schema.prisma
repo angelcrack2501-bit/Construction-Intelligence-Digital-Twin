@@ -47,8 +47,40 @@ model Project {
   documents  Document[]
   incidents  Incident[]
   auditLogs  AuditLog[]
+  scenarios  Scenario[]
+  designs    Design[]
+  projectAssets ProjectAsset[]
 
   @@index([status])
+}
+
+// Design Specification Engine — a versioned, domain-agnostic artifact
+// produced BEFORE any 3D geometry exists (see src/lib/design-engine).
+// `specJson` holds a validated DesignSpecification (types.ts); `domain`/
+// `type` are duplicated out of it as plain columns purely so the UI can
+// list/filter designs without deserializing every row. A revision is a NEW
+// row chained via `parentVersionId`, never a mutation of the previous one —
+// "the user must be able to change a proposal without destroying the
+// previous one" is enforced by this being append-only, not by convention.
+model Design {
+  id              String     @id @default(cuid())
+  projectId       String
+  project         Project    @relation(fields: [projectId], references: [id])
+  parentVersionId String?
+  parentVersion   Design?    @relation("DesignChain", fields: [parentVersionId], references: [id])
+  revisions       Design[]   @relation("DesignChain")
+  version         Int
+  status          String     @default("DRAFT") // DRAFT | REVIEW | APPROVED | REJECTED
+  domain          String
+  type            String
+  name            String
+  specJson        String
+  changeSummary   String?
+  createdAt       DateTime   @default(now())
+  scenarios       Scenario[]
+
+  @@index([projectId])
+  @@index([parentVersionId])
 }
 
 // Project-level history: creation, budget/schedule revisions, archive and
@@ -60,7 +92,7 @@ model AuditLog {
   id         String   @id @default(cuid())
   projectId  String
   project    Project  @relation(fields: [projectId], references: [id])
-  action     String   // PROJECT_CREATED | BUDGET_UPDATED | PROJECT_ARCHIVED | PROJECT_RESTORED | ...
+  action     String // PROJECT_CREATED | BUDGET_UPDATED | PROJECT_ARCHIVED | PROJECT_RESTORED | ...
   actor      String   @default("system")
   summary    String
   detailJson String?
@@ -84,6 +116,8 @@ model Tower {
   incidents   Incident[]
   documents   Document[]
   mepSegments MepSegment[]
+  scenarios   Scenario[]
+  projectAssets ProjectAsset[]
 
   @@index([projectId])
 }
@@ -203,20 +237,20 @@ model ElementSnapshot {
 }
 
 model Activity {
-  id                    String    @id @default(cuid())
+  id                    String     @id @default(cuid())
   projectId             String
-  project               Project   @relation(fields: [projectId], references: [id])
+  project               Project    @relation(fields: [projectId], references: [id])
   towerId               String
-  tower                 Tower     @relation(fields: [towerId], references: [id])
+  tower                 Tower      @relation(fields: [towerId], references: [id])
   floorId               String?
-  floor                 Floor?    @relation(fields: [floorId], references: [id])
+  floor                 Floor?     @relation(fields: [floorId], references: [id])
   name                  String
   category              String // SITE | STRUCTURE | MEP | FINISHES
   plannedStartDay       Int // day offset from Project.startDate
   plannedDurationDays   Int
-  independentDelayDays  Int       @default(0) // this activity's OWN schedule slip (e.g. a late delivery), before cascade from its predecessor — the real input the schedule engine (src/lib/twin/schedule.ts) needs to recompute the chain, including in What-If simulations
+  independentDelayDays  Int        @default(0) // this activity's OWN schedule slip (e.g. a late delivery), before cascade from its predecessor — the real input the schedule engine (src/lib/twin/schedule.ts) needs to recompute the chain, including in What-If simulations
   predecessorActivityId String?
-  predecessor           Activity? @relation("ActivityChain", fields: [predecessorActivityId], references: [id])
+  predecessor           Activity?  @relation("ActivityChain", fields: [predecessorActivityId], references: [id])
   successors            Activity[] @relation("ActivityChain")
 
   snapshots   ActivitySnapshot[]
@@ -325,6 +359,77 @@ model Document {
   @@index([relatedTowerId])
 }
 
+// A named, persisted What-If run — the minimal Scenario Engine. Deliberately
+// NOT a generic polymorphic "scenario for anything" system: today there is
+// exactly one kind of computable scenario (a tower schedule delay), so this
+// stores that one shape directly (`kind` is forward-looking, not yet
+// branched on). `inputJson`/`resultJson` cache the exact SimulationResult
+// (see src/lib/twin/simulation.ts) computed at creation time, so comparing
+// scenarios never re-runs the schedule engine against data that may have
+// since moved on — comparisons are against a frozen result, the baseline
+// itself is always recomputed live from the tower's current real schedule
+// (see src/lib/twin/scenario.ts).
+model Scenario {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  towerId     String
+  tower       Tower    @relation(fields: [towerId], references: [id])
+  // Fase 11 — optional link to the Design this scenario represents building
+  // ("what if we build according to Design X"). Nullable and additive: the
+  // only scenario kind that exists today (TOWER_DELAY) has no design to
+  // point at, and every scenario created before this field existed still
+  // reads back fine with designId null.
+  designId    String?
+  design      Design?  @relation(fields: [designId], references: [id])
+  kind        String   @default("TOWER_DELAY") // only kind implemented today; see module doc above
+  name        String
+  description String?
+  inputJson   String // the parameters the scenario was computed from, e.g. { "extraDelayDays": 15 }
+  resultJson  String // the computed SimulationResult, cached at creation time
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+  @@index([towerId])
+  @@index([designId])
+}
+
+// Asset Engine (Fase 6) — real identity for 3D/media files, independent of
+// filename. `Asset` is the stable business identity (one row per distinct
+// thing, e.g. "the apartment interior model"); `AssetVersion` is one
+// concrete file that has ever backed it. Registering a new version NEVER
+// deletes the previous one — same append-only philosophy as Design
+// versioning — so swapping an asset file can never silently orphan whatever
+// referenced the old version's objectId/metadata.
+model Asset {
+  id        String   @id @default(cuid())
+  assetKey  String   @unique // stable slug, e.g. "gemelo-digital-demo" — what code references, never a row id that could change
+  name      String
+  category  String // e.g. "architecture-model" | "furniture" | "texture" | "prop"
+  createdAt DateTime @default(now())
+
+  versions AssetVersion[]
+
+  @@index([category])
+}
+
+model AssetVersion {
+  id           String   @id @default(cuid())
+  assetId      String
+  asset        Asset    @relation(fields: [assetId], references: [id])
+  version      Int
+  source       String // "blender-export" | "generated" | "external" | "procedural"
+  format       String // "glb" | "gltf" | "jpg" | ...
+  filePath     String // relative to /public
+  checksum     String // sha256 hex of the file at registration time — detects a silent file swap under the same path
+  objectCount  Int?
+  metadataJson String // free-form: dimensions, materials, validation summary, etc.
+  createdAt    DateTime @default(now())
+
+  @@unique([assetId, version])
+  @@index([assetId])
+}
+
 model Incident {
   id          String  @id @default(cuid())
   projectId   String
@@ -341,4 +446,110 @@ model Incident {
 
   @@index([projectId])
   @@index([towerId])
+}
+
+// ============================================================================
+// AI WORLD ENGINE — completely additive, zero foreign keys into Project/
+// Tower/Design/Scenario above. The construction domain's own Scenario model
+// (TOWER_DELAY-specific, requires a towerId) is NOT reused/repurposed here:
+// this is the generic "World Core" the mission asks for, with construction
+// as one possible future domain plugin over it rather than the other way
+// around. Nothing above this line is touched by anything below it.
+//
+// Append-only, same philosophy as Design versioning: a WorldSnapshot is
+// never mutated, a new one chains via parentVersionId. WorldScenario points
+// at ONE baseline snapshot + a list of WorldCommands (worldChangesJson) —
+// applying them deterministically reproduces the scenario's world state,
+// it is never itself a mutated copy of the baseline.
+// ============================================================================
+
+model World {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String   @default("world") // "world" | "construction" | "creative" | "naval" — which WorldEntity type vocabulary this world uses; descriptive only, not a foreign key
+  createdAt DateTime @default(now())
+
+  snapshots WorldSnapshot[]
+  scenarios WorldScenario[]
+}
+
+model WorldSnapshot {
+  id              String          @id @default(cuid())
+  worldId         String
+  world           World           @relation(fields: [worldId], references: [id])
+  parentVersionId String?
+  parentVersion   WorldSnapshot?  @relation("WorldSnapshotChain", fields: [parentVersionId], references: [id])
+  children        WorldSnapshot[] @relation("WorldSnapshotChain")
+  version         Int
+  stateJson       String // serialized WorldState — entities + relations (see src/lib/world-engine/types.ts)
+  changeSummary   String?
+  createdAt       DateTime        @default(now())
+
+  scenariosAsBaseline WorldScenario[]
+
+  @@unique([worldId, version])
+  @@index([worldId])
+  @@index([parentVersionId])
+}
+
+model WorldScenario {
+  id                   String        @id @default(cuid())
+  worldId              String
+  world                World         @relation(fields: [worldId], references: [id])
+  baselineSnapshotId   String
+  baselineSnapshot     WorldSnapshot @relation(fields: [baselineSnapshotId], references: [id])
+  name                 String
+  worldChangesJson     String // WorldCommand[] applied on top of the baseline snapshot to derive this scenario's world state
+  environmentJson      String // { weather, visibility, temperature, timeOfDay }
+  simulationParamsJson String // { steps, dt, seed, ... } — SimulationConfig
+  createdAt            DateTime      @default(now())
+
+  runs SimulationRun[]
+
+  @@index([worldId])
+  @@index([baselineSnapshotId])
+}
+
+model SimulationRun {
+  id          String        @id @default(cuid())
+  scenarioId  String
+  scenario    WorldScenario @relation(fields: [scenarioId], references: [id])
+  seed        String
+  configJson  String // the exact SimulationConfig used — same seed + config must reproduce resultJson
+  resultJson  String // SimulationResult: final state, events, per-step trace summary
+  metricsJson String // SimulationMetric[]
+  durationMs  Int
+  createdAt   DateTime      @default(now())
+
+  @@index([scenarioId])
+}
+
+// Real-world project assets a user actually uploads — the architect's own
+// exterior design (a real GLB/OBJ/FBX export, not a procedurally-generated
+// one like Design/asset-engine above), reference renders, drone
+// photos/video, or 2D plans. Deliberately a separate, simpler model from
+// Design/AssetVersion: those track OUR OWN generated geometry through a
+// versioned spec->geometry pipeline, this just tracks a file someone handed
+// us. `category` is inferred from the file extension at upload time — see
+// src/lib/twin/project-assets.ts.
+model ProjectAsset {
+  id             String   @id @default(cuid())
+  projectId      String
+  project        Project  @relation(fields: [projectId], references: [id])
+  category       String // MODEL_3D | IMAGE | VIDEO | PLAN_2D | OTHER
+  title          String
+  sourceFilename String
+  filePath       String // public URL path under /uploads/<projectId>/...
+  mimeType       String
+  fileSizeBytes  Int
+  // MODEL_3D only: which tower this real design represents, and whether the
+  // Digital Twin 3D view should overlay it in place of the abstract
+  // progress-tracking boxes. Both null/false for every other category.
+  relatedTowerId String?
+  relatedTower   Tower?   @relation(fields: [relatedTowerId], references: [id])
+  showInTwin     Boolean  @default(false)
+  uploadedAt     DateTime @default(now())
+
+  @@index([projectId])
+  @@index([relatedTowerId])
 }

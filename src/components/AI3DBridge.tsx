@@ -40,8 +40,9 @@ export function AI3DBridge({
     try {
       const res = await askProjectAction(projectId, question, month);
       if (res.sceneActions?.length) {
-        const isFinishAction = (a: SceneAction) => a.kind === "floor" || a.kind === "wall" || a.kind === "cabinetry";
-        const applicable = res.sceneActions.filter((a) => (mode === "exterior" ? !isFinishAction(a) : a.kind !== "view"));
+        // Finish changes and room selection both need a single unit already open — meaningless from the exterior scene, which has no one unit in scope.
+        const requiresUnitSelection = (a: SceneAction) => a.kind === "floor" || a.kind === "wall" || a.kind === "cabinetry" || a.kind === "select-room";
+        const applicable = res.sceneActions.filter((a) => (mode === "exterior" ? !requiresUnitSelection(a) : a.kind !== "view"));
         if (applicable.length) onActions(applicable);
         const skipped = res.sceneActions.length - applicable.length;
         setLastAnswer(

@@ -24,9 +24,14 @@ export default async function ProjectHubPage() {
               </div>
             </div>
           </div>
-          <Link href="/projects/new" className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-400">
-            + New Project
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/world-studio" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+              AI World Engine →
+            </Link>
+            <Link href="/projects/new" className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-400">
+              + New Project
+            </Link>
+          </div>
         </header>
 
         <section>
