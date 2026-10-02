@@ -47,3 +47,5 @@ dev-server.log
 *.tsbuildinfo
 next-env.d.ts
 public/generated/
+
+*.log
