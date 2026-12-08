@@ -12,6 +12,7 @@ no claim is made that any real company uses this platform.
 
 ```bash
 npm install
+cp .env.example .env   # DATABASE_URL de SQLite local
 npm run db:push    # create the local SQLite database from the schema
 npm run db:seed    # seed the fictitious Meridian Towers project
 npm run dev
